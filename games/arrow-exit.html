@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arrow Exit</title>
+<link rel="stylesheet" href="../assets/arcade.css">
+<style>
+  /* ---- light fallback styles so the page reads fine if opened alone ----
+     assets/arcade.css (shared design system) overrides these when present. */
+  :root{
+    --bg:#f4f5f7; --surface:#fff; --ink:#14161c; --muted:#8a90a0;
+    --line:#e6e8ee; --line-2:#d3d7e0; --primary:#2f6bff; --gold:#ffb703;
+    --exit:#2f6bff; --radius:16px;
+    --shadow:0 8px 30px -8px rgba(0,0,0,.16);
+    --font:"Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ min-height:100%; background:var(--bg); color:var(--ink);
+    font-family:var(--font); -webkit-user-select:none; user-select:none; }
+
+  .nav{ display:flex; align-items:center; justify-content:space-between;
+    gap:16px; padding:14px 20px; background:var(--surface);
+    border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  .nav-brand{ font-weight:800; letter-spacing:.5px; color:var(--ink);
+    text-decoration:none; font-size:16px; }
+  .nav-links{ display:flex; gap:6px; flex-wrap:wrap; }
+  .nav-links a{ color:var(--muted); text-decoration:none; font-size:14px;
+    font-weight:600; padding:6px 12px; border-radius:999px; }
+  .nav-links a:hover{ color:var(--ink); background:var(--line); }
+  .nav-links a[aria-current="page"]{ color:var(--exit);
+    background:rgba(47,107,255,.10); }
+
+  .btn{ font:inherit; font-weight:700; font-size:14px; cursor:pointer;
+    border:1px solid var(--line-2); background:var(--surface); color:var(--ink);
+    padding:10px 16px; border-radius:999px; text-decoration:none;
+    display:inline-flex; align-items:center; gap:6px; transition:.15s; }
+  .btn:hover{ border-color:var(--muted); }
+  .btn-primary{ background:var(--exit); border-color:var(--exit); color:#fff; }
+  .btn-primary:hover{ filter:brightness(1.05); border-color:var(--exit); }
+  .btn-ghost{ background:transparent; border-color:transparent; color:var(--muted); }
+  .btn-ghost:hover{ color:var(--ink); background:var(--line); border-color:transparent; }
+
+  .hud{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .chip{ display:inline-flex; align-items:center; gap:6px;
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:999px; padding:7px 13px; font-size:13px; font-weight:600;
+    color:var(--ink); }
+  .chip .chip-label{ color:var(--muted); font-weight:600; }
+
+  .stage-wrap{ position:relative; border-radius:var(--radius);
+    box-shadow:var(--shadow); background:var(--surface); }
+
+  .overlay{ position:absolute; inset:0; z-index:10;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(244,245,247,.72); backdrop-filter:blur(3px);
+    border-radius:var(--radius); }
+  .overlay[hidden]{ display:none; }
+  .overlay-card{ background:var(--surface); border:1px solid var(--line);
+    border-radius:var(--radius); box-shadow:var(--shadow);
+    padding:28px 30px; width:min(88%,360px); text-align:center; }
+  .overlay-title{ font-size:26px; font-weight:800; letter-spacing:.3px; }
+  .overlay-sub{ color:var(--muted); font-size:14px; margin-top:6px; }
+  .overlay-stats{ display:flex; justify-content:center; gap:10px; margin:20px 0 22px; }
+  .stat{ flex:1; background:var(--bg); border:1px solid var(--line);
+    border-radius:12px; padding:12px 6px; }
+  .stat-value{ font-size:22px; font-weight:800; }
+  .stat-label{ font-size:11px; color:var(--muted); text-transform:uppercase;
+    letter-spacing:.6px; margin-top:2px; }
+  .overlay-actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+  /* ---- game-specific layout ---- */
+  #game{ width:min(94vw,640px); margin:20px auto; padding:0 12px;
+    display:flex; flex-direction:column; gap:14px; }
+  #topbar{ display:flex; justify-content:space-between; align-items:center;
+    gap:10px; flex-wrap:wrap; }
+  #hearts{ letter-spacing:2px; font-size:15px; line-height:1; }
+  #hearts span{ transition:opacity .2s; }
+  #hearts span.gone{ opacity:.16; }
+  #stage{ position:relative; }
+  canvas{ display:block; width:100%; height:auto; border-radius:var(--radius);
+    cursor:pointer; touch-action:none; }
+  #controls{ display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    justify-content:center; }
+  #hintline{ text-align:center; font-size:12px; color:var(--muted);
+    letter-spacing:.3px; }
+  kbd{ background:var(--line); border:1px solid var(--line-2);
+    border-bottom-width:2px; border-radius:4px; padding:1px 5px; font-size:11px;
+    color:#666e80; font-family:inherit; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="../index.html">▶ ARROW ARCADE</a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="arrow-escape.html">Escape</a>
+    <a href="arrow-exit.html" aria-current="page">Exit</a>
+    <a href="memory-match.html">Memory</a>
+  </div>
+</nav>
+
+<div id="game">
+  <div id="topbar">
+    <div class="hud">
+      <span class="chip"><span class="chip-label">Level</span><b id="chipLevel">1</b></span>
+      <span class="chip"><span class="chip-label">Best</span><b id="chipBest">1</b></span>
+    </div>
+    <div class="hud">
+      <span class="chip"><b id="chipLeft">0</b><span class="chip-label">left</span></span>
+      <span class="chip"><span id="hearts"></span></span>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="stage"><canvas id="c"></canvas></div>
+    <div class="overlay" id="overlay" hidden>
+      <div class="overlay-card">
+        <div class="overlay-title" id="ovTitle"></div>
+        <div class="overlay-sub" id="ovSub"></div>
+        <div class="overlay-stats" id="ovStats"></div>
+        <div class="overlay-actions" id="ovActions"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button class="btn btn-ghost" id="btnHint">Hint <kbd>H</kbd></button>
+    <button class="btn btn-ghost" id="btnRestart">Restart <kbd>R</kbd></button>
+    <button class="btn btn-ghost" id="btnReset">Reset progress</button>
+  </div>
+  <div id="hintline">Click an arrow to slide it out &nbsp;·&nbsp; its straight path to the edge must be clear</div>
+</div>
+
+<script>
+const SIZE = 640;
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+canvas.width = canvas.height = SIZE;
+
+const DIRS = [ {dx:1,dy:0}, {dx:-1,dy:0}, {dx:0,dy:1}, {dx:0,dy:-1} ];
+const PAD = 28;
+
+let grid = 5, cell = 0, snakes = [], initial = null;
+let hearts = 3, levelNum = 1, bestLevel = 1, totalArrows = 0;
+let state = 'playing';           // playing | cleared | solved | failed
+let shake = 0, flashT = 0, flashIds = [], hintId = -1, hintT = 0, winT = 0, hoverId = -1;
+
+const key = p => p.c + ',' + p.r;
+const inBounds = p => p.c >= 0 && p.r >= 0 && p.c < grid && p.r < grid;
+const randInt = n => Math.floor(Math.random() * n);
+function shuffle(a) { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = randInt(i+1); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+
+function levelParams(n) {
+  const size   = Math.min(5 + Math.floor((n - 1) / 2), 10);
+  const maxLen = Math.min(2 + Math.floor((n - 1) / 2), 8);
+  const count  = Math.min(4 + n, Math.floor(size * size * 0.34));
+  return { size, count, minLen: 1, maxLen };
+}
+
+/* ---------------------------------------------------------------
+   Generation, built backwards so the puzzle is always solvable.
+
+   Arrows are inserted one at a time, and each new arrow's exit ray
+   must be clear of every arrow already on the board. Arrows placed
+   later are therefore extractable earlier — so reversing the
+   insertion order yields a guaranteed-winnable solution.
+   (Unchanged from the original — the solvability guarantee is intact.)
+--------------------------------------------------------------- */
+function generate(size, count, minLen, maxLen) {
+  grid = size;
+  const occ = new Map();
+  const built = [];
+  let guard = 0;
+
+  while (built.length < count && guard++ < 6000) {
+    const dir = DIRS[randInt(4)];
+    const head = { c: randInt(size), r: randInt(size) };
+    if (occ.has(key(head))) continue;
+
+    // exit ray must be clear of everything already placed
+    const ray = [];
+    let p = { c: head.c + dir.dx, r: head.r + dir.dy }, clear = true;
+    while (inBounds(p)) {
+      if (occ.has(key(p))) { clear = false; break; }
+      ray.push(key(p));
+      p = { c: p.c + dir.dx, r: p.r + dir.dy };
+    }
+    if (!clear) continue;
+
+    // Grow the body backwards from the head, never onto its own exit ray.
+    // The first step back MUST be directly behind the head: that keeps the
+    // final segment collinear with dir, so the arrowhead points exactly where
+    // the arrow will actually travel. Any other first step draws a head that
+    // lies about its exit direction.
+    const raySet = new Set(ray);
+    const cells = [head];
+    const used = new Set([key(head)]);
+    const want = minLen + randInt(maxLen - minLen + 1);
+    let cur = head;
+
+    if (want > 1) {
+      const behind = { c: head.c - dir.dx, r: head.r - dir.dy };
+      if (!inBounds(behind) || occ.has(key(behind))) continue;   // retry elsewhere
+      cells.push(behind);
+      used.add(key(behind));
+      cur = behind;
+    }
+
+    for (let i = 2; i < want; i++) {
+      const cands = shuffle(DIRS)
+        .map(d => ({ c: cur.c + d.dx, r: cur.r + d.dy }))
+        .filter(n => inBounds(n) && !occ.has(key(n)) && !used.has(key(n)) && !raySet.has(key(n)));
+      if (!cands.length) break;
+      cur = cands[0];
+      cells.push(cur);
+      used.add(key(cur));
+    }
+
+    cells.reverse();                                  // tail -> head
+    const snake = { id: built.length, cells, dir, exiting: false, s: 0, done: false };
+    for (const cl of cells) occ.set(key(cl), snake);
+    built.push(snake);
+  }
+
+  // reverse insertion order == a valid extraction order
+  built.forEach((s, i) => s.solutionRank = built.length - 1 - i);
+  return built;
+}
+
+function occupancy() {
+  const m = new Map();
+  for (const s of snakes) {
+    if (s.exiting || s.done) continue;
+    for (const cl of s.cells) m.set(key(cl), s);
+  }
+  return m;
+}
+
+/* returns null if the arrow can leave, otherwise the arrow blocking it */
+function blockerFor(snake) {
+  const occ = occupancy();
+  const head = snake.cells[snake.cells.length - 1];
+  let p = { c: head.c + snake.dir.dx, r: head.r + snake.dir.dy };
+  while (inBounds(p)) {
+    const other = occ.get(key(p));
+    if (other && other !== snake) return other;
+    p = { c: p.c + snake.dir.dx, r: p.r + snake.dir.dy };
+  }
+  return null;
+}
+
+/* ---- persistence (key `arcade.exit`) ---- */
+const SKEY = 'arcade.exit';
+function saveState() {
+  try {
+    localStorage.setItem(SKEY, JSON.stringify({
+      level: levelNum, hearts: hearts, best: bestLevel
+    }));
+  } catch (e) { /* storage unavailable — ignore */ }
+}
+function readState() {
+  try {
+    const raw = localStorage.getItem(SKEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { /* ignore */ }
+  return null;
+}
+function clearState() {
+  try { localStorage.removeItem(SKEY); } catch (e) { /* ignore */ }
+}
+
+function loadLevel(n, fresh = true, heartsOverride) {
+  levelNum = n;
+  const { size, count, minLen, maxLen } = levelParams(n);
+  if (fresh) {
+    let made = generate(size, count, minLen, maxLen);
+    let tries = 0;
+    while (made.length < 3 && tries++ < 20) made = generate(size, count, minLen, maxLen);
+    snakes = made;
+    initial = JSON.stringify(snakes.map(s => ({ cells: s.cells, dir: s.dir, solutionRank: s.solutionRank })));
+  } else {
+    grid = size;
+    snakes = JSON.parse(initial).map((s, i) => ({ ...s, id: i, exiting: false, s: 0, done: false }));
+  }
+  cell = (SIZE - PAD * 2) / grid;
+  totalArrows = snakes.length;
+  hearts = (heartsOverride != null && heartsOverride > 0) ? heartsOverride : 3;
+  state = 'playing';
+  hintId = -1; hintT = 0; winT = 0; flashT = 0; flashIds = [];
+  hideOverlay();
+  bestLevel = Math.max(bestLevel, levelNum);
+  updateHud();
+  saveState();
+}
+
+const centerOf = p => ({ x: PAD + p.c * cell + cell / 2, y: PAD + p.r * cell + cell / 2 });
+
+function exitPath(snake) {
+  const pts = snake.cells.map(centerOf);
+  const head = snake.cells[snake.cells.length - 1];
+  const steps = grid + snake.cells.length + 2;
+  for (let i = 1; i <= steps; i++)
+    pts.push(centerOf({ c: head.c + snake.dir.dx * i, r: head.r + snake.dir.dy * i }));
+  return { pts, extLen: steps * cell, bodyLen: (snake.cells.length - 1) * cell };
+}
+
+function subPath(pts, a, b) {
+  const out = [];
+  let acc = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p = pts[i], q = pts[i + 1];
+    const seg = Math.hypot(q.x - p.x, q.y - p.y);
+    if (seg === 0) continue;
+    const s0 = acc, s1 = acc + seg;
+    if (s1 >= a && s0 <= b) {
+      const t0 = Math.max(0, (a - s0) / seg), t1 = Math.min(1, (b - s0) / seg);
+      const A = { x: p.x + (q.x - p.x) * t0, y: p.y + (q.y - p.y) * t0 };
+      const B = { x: p.x + (q.x - p.x) * t1, y: p.y + (q.y - p.y) * t1 };
+      if (!out.length) out.push(A);
+      out.push(B);
+    }
+    acc = s1;
+  }
+  return out;
+}
+
+function extract(snake) {
+  snake.exiting = true;
+  snake.s = 0;
+  const e = exitPath(snake);
+  snake.path = e.pts; snake.extLen = e.extLen; snake.bodyLen = e.bodyLen;
+}
+
+function tap(snake) {
+  if (state !== 'playing' || snake.exiting || snake.done) return;
+  const blocker = blockerFor(snake);
+  if (!blocker) {
+    extract(snake);
+    hintId = -1;
+    return;
+  }
+  hearts--;
+  shake = 9;
+  flashT = 0.5;
+  flashIds = [snake.id, blocker.id];
+  if (hearts <= 0) { state = 'failed'; showFail(); }
+  updateHud();
+  saveState();
+}
+
+function hint() {
+  if (state !== 'playing') return;
+  const live = snakes.filter(s => !s.exiting && !s.done);
+  const free = live.filter(s => !blockerFor(s));
+  if (!free.length) return;
+  free.sort((a, b) => a.solutionRank - b.solutionRank);
+  hintId = free[0].id;
+  hintT = 1.6;
+}
+
+/* --- input --- */
+function pick(mx, my) {
+  const c = Math.floor((mx - PAD) / cell), r = Math.floor((my - PAD) / cell);
+  if (c < 0 || r < 0 || c >= grid || r >= grid) return null;
+  return occupancy().get(c + ',' + r) || null;
+}
+function toBoard(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (SIZE / rect.width),
+    y: (e.clientY - rect.top) * (SIZE / rect.height),
+  };
+}
+canvas.addEventListener('pointerdown', e => {
+  if (state !== 'playing') return;            // overlays handle their own clicks
+  const { x, y } = toBoard(e);
+  const s = pick(x, y);
+  if (s) tap(s);
+});
+canvas.addEventListener('pointermove', e => {
+  const { x, y } = toBoard(e);
+  const s = state === 'playing' ? pick(x, y) : null;
+  hoverId = s ? s.id : -1;
+  canvas.style.cursor = s ? 'pointer' : 'default';
+});
+canvas.addEventListener('pointerleave', () => { hoverId = -1; });
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'h') hint();
+  if (k === 'r') loadLevel(levelNum, false);
+});
+
+/* --- loop --- */
+function update(dt) {
+  shake = Math.max(0, shake - dt * 30);
+  flashT = Math.max(0, flashT - dt);
+  hintT = Math.max(0, hintT - dt);
+  if (hintT === 0) hintId = -1;
+
+  for (const s of snakes) {
+    if (!s.exiting || s.done) continue;
+    s.s += cell * 15 * dt;
+    if (s.s >= s.extLen) { s.done = true; s.exiting = false; updateHud(); }
+  }
+
+  // BUG FIX: require at least one arrow so a degenerate/empty board can't
+  // vacuously "clear" and skip a level.
+  if (state === 'playing' && snakes.length > 0 && snakes.every(s => s.done)) {
+    state = 'cleared'; winT = 0.45;                 // brief celebration beat
+  } else if (state === 'cleared') {
+    winT -= dt;
+    if (winT <= 0) { state = 'solved'; showSolved(); }
+  }
+}
+
+/* -----------------------------------------------------------------
+   Arrow rendering. The head is ALWAYS built from s.dir — the true exit
+   direction — so it can never disagree with where the arrow travels.
+   The body may bend, but the final head mark is derived purely from dir.
+------------------------------------------------------------------ */
+function drawSnake(s, st) {
+  const pts = s.exiting ? subPath(s.path, s.s, s.s + s.bodyLen) : s.cells.map(centerOf);
+  if (!pts.length) return;
+
+  const h = pts[pts.length - 1];
+  const ax = s.dir.dx, ay = s.dir.dy, px = -ay, py = ax;   // dir + its perpendicular
+
+  const W       = cell * 0.28;   // thick rounded shaft
+  const headLen = cell * 0.42;   // tip reach forward of the base
+  const wing    = cell * 0.30;   // half-width of the head
+  const bx = h.x - ax * cell * 0.04, by = h.y - ay * cell * 0.04;  // head base center
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const buildShaft = () => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length - 1; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    // stop just short of the head so the round cap tucks under the arrowhead
+    ctx.lineTo(h.x - ax * cell * 0.14, h.y - ay * cell * 0.14);
+  };
+  // INVARIANT: head geometry comes only from s.dir (ax/ay/px/py).
+  const buildHead = () => {
+    ctx.beginPath();
+    ctx.moveTo(bx + ax * headLen, by + ay * headLen);         // tip (points along dir)
+    ctx.lineTo(bx + px * wing,   by + py * wing);             // one wing
+    ctx.lineTo(bx - px * wing,   by - py * wing);             // other wing
+    ctx.closePath();
+  };
+
+  // 1) body + soft depth / glow via the shadow (grounds idle, halos accent states)
+  ctx.save();
+  ctx.shadowColor   = st.glow;
+  ctx.shadowBlur    = st.glowBlur;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = st.offY;
+  ctx.strokeStyle = st.base;
+  ctx.fillStyle   = st.base;
+  ctx.lineWidth   = W;
+  buildShaft(); ctx.stroke();
+  buildHead();  ctx.fill();
+  ctx.lineWidth = cell * 0.06; ctx.stroke();   // soften the head's corners
+  ctx.restore();
+
+  // 2) centered gloss highlight for a glassy, tube-like depth (no shadow)
+  ctx.save();
+  ctx.strokeStyle = st.gloss;
+  ctx.lineWidth   = W * 0.34;
+  buildShaft(); ctx.stroke();
+  ctx.restore();
+}
+
+/* Dashed trace of where the hovered arrow would travel. Intentionally neutral:
+   it answers "where does this go", never "is it clear" — that's the puzzle. */
+function drawTrace(s) {
+  const head = s.cells[s.cells.length - 1];
+  const from = centerOf(head);
+  const edge = centerOf({
+    c: head.c + s.dir.dx * (grid + 1),
+    r: head.r + s.dir.dy * (grid + 1),
+  });
+  ctx.save();
+  ctx.setLineDash([cell * 0.12, cell * 0.16]);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(47,107,255,.38)';
+  ctx.lineWidth = cell * 0.07;
+  ctx.beginPath();
+  ctx.moveTo(from.x + s.dir.dx * cell * 0.42, from.y + s.dir.dy * cell * 0.42);
+  ctx.lineTo(edge.x, edge.y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function draw() {
+  ctx.save();
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  if (shake > 0) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(PAD * 0.5, PAD * 0.5, SIZE - PAD, SIZE - PAD);
+  ctx.clip();
+
+  // faint dot grid so the lanes read even where the board is empty
+  ctx.fillStyle = '#e9ebf1';
+  for (let r = 0; r < grid; r++) {
+    for (let c = 0; c < grid; c++) {
+      const p = centerOf({ c, r });
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(1, cell * 0.026), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const hovered = state === 'playing' && hoverId >= 0
+    ? snakes.find(s => s.id === hoverId && !s.done && !s.exiting)
+    : null;
+  if (hovered) drawTrace(hovered);
+
+  for (const s of snakes) {
+    if (s.done) continue;
+    let st;
+    const blockFlash = flashT > 0 && flashIds.includes(s.id);
+    if (blockFlash) {
+      const on = Math.floor(flashT * 12) % 2;
+      st = { base: on ? '#e03131' : '#14161c', glow: 'rgba(224,49,49,0.55)',
+             glowBlur: cell * 0.30, offY: 0, gloss: 'rgba(255,255,255,0.18)' };
+    } else if (s.id === hintId) {                       // accent pulse
+      const pulse = 0.5 + 0.5 * Math.sin((1.6 - hintT) * 10);
+      st = { base: '#2f6bff', glow: 'rgba(47,107,255,' + (0.30 + 0.5 * pulse).toFixed(3) + ')',
+             glowBlur: cell * (0.18 + 0.24 * pulse), offY: 0, gloss: 'rgba(255,255,255,0.34)' };
+    } else if (hovered && s.id === hovered.id) {        // accent + soft glow
+      st = { base: '#2f6bff', glow: 'rgba(47,107,255,0.60)',
+             glowBlur: cell * 0.34, offY: 0, gloss: 'rgba(255,255,255,0.34)' };
+    } else {                                            // idle dark ink w/ depth
+      st = { base: '#14161c', glow: 'rgba(18,20,28,0.28)',
+             glowBlur: cell * 0.10, offY: cell * 0.05, gloss: 'rgba(255,255,255,0.16)' };
+    }
+    drawSnake(s, st);
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+function updateHud() {
+  document.getElementById('chipLevel').textContent = levelNum;
+  document.getElementById('chipBest').textContent  = bestLevel;
+  const left = snakes.filter(s => !s.done).length;
+  document.getElementById('chipLeft').textContent  = left;
+  document.getElementById('hearts').innerHTML =
+    [0,1,2].map(i => `<span class="${i < hearts ? '' : 'gone'}">❤️</span>`).join('');
+}
+
+/* ---- overlays (completion + fail route through HTML, never canvas text) ---- */
+const overlay   = document.getElementById('overlay');
+const ovTitle   = document.getElementById('ovTitle');
+const ovSub     = document.getElementById('ovSub');
+const ovStats   = document.getElementById('ovStats');
+const ovActions = document.getElementById('ovActions');
+
+function hideOverlay() { overlay.hidden = true; overlay.classList.remove('show'); ovActions.innerHTML = ''; ovStats.innerHTML = ''; }
+
+function statCell(value, label) {
+  return `<div class="stat"><div class="stat-value">${value}</div><div class="stat-label">${label}</div></div>`;
+}
+
+function showSolved() {
+  ovTitle.textContent = 'Solved!';
+  ovSub.textContent = 'Level ' + levelNum + ' cleared.';
+  ovStats.innerHTML =
+    statCell(levelNum, 'Level') +
+    statCell(hearts, 'Hearts') +
+    statCell(totalArrows, 'Arrows');
+  ovActions.innerHTML = '';
+  const next = document.createElement('button');
+  next.className = 'btn btn-primary';
+  next.textContent = 'Next Level →';
+  next.onclick = () => loadLevel(levelNum + 1, true);
+  const replay = document.createElement('button');
+  replay.className = 'btn';
+  replay.textContent = 'Replay';
+  replay.onclick = () => loadLevel(levelNum, false);
+  ovActions.append(next, replay);
+  overlay.hidden = false; overlay.classList.add('show');
+}
+
+function showFail() {
+  ovTitle.textContent = 'Out of hearts';
+  ovSub.textContent = 'The path stayed blocked. Try this level again.';
+  ovStats.innerHTML =
+    statCell(levelNum, 'Level') +
+    statCell(bestLevel, 'Best') +
+    statCell(totalArrows, 'Arrows');
+  ovActions.innerHTML = '';
+  const retry = document.createElement('button');
+  retry.className = 'btn btn-primary';
+  retry.textContent = 'Retry';
+  retry.onclick = () => loadLevel(levelNum, false);
+  const home = document.createElement('a');
+  home.className = 'btn';
+  home.href = '../index.html';
+  home.textContent = 'Home';
+  ovActions.append(retry, home);
+  overlay.hidden = false; overlay.classList.add('show');
+}
+
+/* ---- control buttons ---- */
+document.getElementById('btnHint').onclick    = () => hint();
+document.getElementById('btnRestart').onclick = () => loadLevel(levelNum, false);
+document.getElementById('btnReset').onclick   = () => {
+  clearState();
+  bestLevel = 1;
+  loadLevel(1, true);
+};
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 1 / 30);
+  last = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ---- boot: resume the saved level (regenerate a fresh solvable board) ---- */
+(function boot() {
+  const saved = readState();
+  let startLevel = 1, startHearts = 3;
+  if (saved) {
+    startLevel  = (saved.level  && saved.level  > 0) ? saved.level  : 1;
+    startHearts = (saved.hearts && saved.hearts > 0) ? saved.hearts : 3;
+    bestLevel   = (saved.best   && saved.best   > 0) ? saved.best   : startLevel;
+  }
+  bestLevel = Math.max(bestLevel, startLevel);
+  loadLevel(startLevel, true, startHearts);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

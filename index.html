@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arrow Arcade — Three tiny games</title>
+<link rel="stylesheet" href="assets/arcade.css">
+<style>
+  /* Page-local layout for the hub only */
+  .hero{
+    text-align:center;
+    padding:72px 0 40px;
+  }
+  .hero-kicker{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:6px 14px;
+    border-radius:999px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow-sm);
+    color:var(--muted);
+    font-size:.8rem;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    margin-bottom:22px;
+  }
+  .hero h1{
+    font-size:clamp(2.6rem, 8vw, 4.4rem);
+    font-weight:800;
+    letter-spacing:-.02em;
+    line-height:1.02;
+    margin-bottom:16px;
+  }
+  .hero h1 .a{color:var(--escape)}
+  .hero h1 .r{color:var(--exit)}
+  .hero h1 .c{color:var(--memory)}
+  .hero p{
+    color:var(--muted);
+    font-size:1.15rem;
+    max-width:520px;
+    margin:0 auto;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
+    gap:22px;
+    padding:12px 0 60px;
+  }
+
+  .site-footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:.88rem;
+    padding:28px 0 40px;
+    border-top:1px solid var(--line);
+  }
+  .site-footer strong{color:var(--ink);font-weight:700}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="nav-brand" href="index.html">▶ ARROW ARCADE</a>
+  <div class="nav-links">
+    <a href="index.html" aria-current="page">Home</a>
+    <a href="games/arrow-escape.html">Escape</a>
+    <a href="games/arrow-exit.html">Exit</a>
+    <a href="games/memory-match.html">Memory</a>
+  </div>
+</nav>
+
+<main class="container">
+
+  <header class="hero rise">
+    <span class="hero-kicker">Play in your browser · No install</span>
+    <h1><span class="a">Arrow</span> <span class="r">Arcade</span></h1>
+    <p>Three tiny games. One clean arcade.</p>
+  </header>
+
+  <section class="grid" aria-label="Games">
+
+    <!-- Arrow Escape -->
+    <article class="card rise" style="--accent:var(--escape)">
+      <div class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <rect x="12" y="12" width="8" height="8" rx="2.5" fill="currentColor"/>
+          <rect x="2" y="3" width="6" height="6" rx="1.6" fill="currentColor" opacity=".28"/>
+          <rect x="24" y="6" width="6" height="6" rx="1.6" fill="currentColor" opacity=".28"/>
+          <rect x="3" y="23" width="6" height="6" rx="1.6" fill="currentColor" opacity=".28"/>
+          <circle cx="27" cy="26" r="3" fill="currentColor" opacity=".5"/>
+        </svg>
+      </div>
+      <h2 class="card-title">Arrow Escape</h2>
+      <p class="card-desc">Dodge the blocks, grab the coins, reach the exit.</p>
+      <a class="btn btn-primary" href="games/arrow-escape.html">Play →</a>
+    </article>
+
+    <!-- Arrow Exit -->
+    <article class="card rise" style="--accent:var(--exit)">
+      <div class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M5 16h18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M18 9l7 7-7 7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h2 class="card-title">Arrow Exit</h2>
+      <p class="card-desc">Slide every arrow out — clear its path first.</p>
+      <a class="btn btn-primary" href="games/arrow-exit.html">Play →</a>
+    </article>
+
+    <!-- Memory Match -->
+    <article class="card rise" style="--accent:var(--memory)">
+      <div class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <rect x="4" y="7" width="13" height="18" rx="2.5" fill="currentColor" opacity=".3" transform="rotate(-8 10.5 16)"/>
+          <rect x="15" y="7" width="13" height="18" rx="2.5" fill="currentColor" transform="rotate(8 21.5 16)"/>
+        </svg>
+      </div>
+      <h2 class="card-title">Memory Match</h2>
+      <p class="card-desc">Flip cards, find the pairs, beat your best.</p>
+      <a class="btn btn-primary" href="games/memory-match.html">Play →</a>
+    </article>
+
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">Built with <strong>Arrow Arcade</strong> · a tiny static game collection.</div>
+</footer>
+
+</body>
+</html>
