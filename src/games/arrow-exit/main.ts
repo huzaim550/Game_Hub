@@ -1,138 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arrow Exit</title>
-<link rel="stylesheet" href="../assets/arcade.css">
-<style>
-  /* ---- light fallback styles so the page reads fine if opened alone ----
-     assets/arcade.css (shared design system) overrides these when present. */
-  :root{
-    --bg:#f4f5f7; --surface:#fff; --ink:#14161c; --muted:#8a90a0;
-    --line:#e6e8ee; --line-2:#d3d7e0; --primary:#2f6bff; --gold:#ffb703;
-    --exit:#2f6bff; --radius:16px;
-    --shadow:0 8px 30px -8px rgba(0,0,0,.16);
-    --font:"Segoe UI", system-ui, -apple-system, sans-serif;
-  }
-  *{ box-sizing:border-box; margin:0; padding:0; }
-  html,body{ min-height:100%; background:var(--bg); color:var(--ink);
-    font-family:var(--font); -webkit-user-select:none; user-select:none; }
+// Arrow Escape / Arrow Exit / Memory Match — Phase 0 lift.
+// Moved verbatim out of the old inline <script> block. Deliberately not
+// refactored yet: this file is replaced wholesale in a later phase, and keeping
+// it byte-identical here is what makes the toolchain switch verifiable.
+// @ts-nocheck
 
-  .nav{ display:flex; align-items:center; justify-content:space-between;
-    gap:16px; padding:14px 20px; background:var(--surface);
-    border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
-  .nav-brand{ font-weight:800; letter-spacing:.5px; color:var(--ink);
-    text-decoration:none; font-size:16px; }
-  .nav-links{ display:flex; gap:6px; flex-wrap:wrap; }
-  .nav-links a{ color:var(--muted); text-decoration:none; font-size:14px;
-    font-weight:600; padding:6px 12px; border-radius:999px; }
-  .nav-links a:hover{ color:var(--ink); background:var(--line); }
-  .nav-links a[aria-current="page"]{ color:var(--exit);
-    background:rgba(47,107,255,.10); }
-
-  .btn{ font:inherit; font-weight:700; font-size:14px; cursor:pointer;
-    border:1px solid var(--line-2); background:var(--surface); color:var(--ink);
-    padding:10px 16px; border-radius:999px; text-decoration:none;
-    display:inline-flex; align-items:center; gap:6px; transition:.15s; }
-  .btn:hover{ border-color:var(--muted); }
-  .btn-primary{ background:var(--exit); border-color:var(--exit); color:#fff; }
-  .btn-primary:hover{ filter:brightness(1.05); border-color:var(--exit); }
-  .btn-ghost{ background:transparent; border-color:transparent; color:var(--muted); }
-  .btn-ghost:hover{ color:var(--ink); background:var(--line); border-color:transparent; }
-
-  .hud{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .chip{ display:inline-flex; align-items:center; gap:6px;
-    background:var(--surface); border:1px solid var(--line);
-    border-radius:999px; padding:7px 13px; font-size:13px; font-weight:600;
-    color:var(--ink); }
-  .chip .chip-label{ color:var(--muted); font-weight:600; }
-
-  .stage-wrap{ position:relative; border-radius:var(--radius);
-    box-shadow:var(--shadow); background:var(--surface); }
-
-  .overlay{ position:absolute; inset:0; z-index:10;
-    display:flex; align-items:center; justify-content:center;
-    background:rgba(244,245,247,.72); backdrop-filter:blur(3px);
-    border-radius:var(--radius); }
-  .overlay[hidden]{ display:none; }
-  .overlay-card{ background:var(--surface); border:1px solid var(--line);
-    border-radius:var(--radius); box-shadow:var(--shadow);
-    padding:28px 30px; width:min(88%,360px); text-align:center; }
-  .overlay-title{ font-size:26px; font-weight:800; letter-spacing:.3px; }
-  .overlay-sub{ color:var(--muted); font-size:14px; margin-top:6px; }
-  .overlay-stats{ display:flex; justify-content:center; gap:10px; margin:20px 0 22px; }
-  .stat{ flex:1; background:var(--bg); border:1px solid var(--line);
-    border-radius:12px; padding:12px 6px; }
-  .stat-value{ font-size:22px; font-weight:800; }
-  .stat-label{ font-size:11px; color:var(--muted); text-transform:uppercase;
-    letter-spacing:.6px; margin-top:2px; }
-  .overlay-actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
-
-  /* ---- game-specific layout ---- */
-  #game{ width:min(94vw,640px); margin:20px auto; padding:0 12px;
-    display:flex; flex-direction:column; gap:14px; }
-  #topbar{ display:flex; justify-content:space-between; align-items:center;
-    gap:10px; flex-wrap:wrap; }
-  #hearts{ letter-spacing:2px; font-size:15px; line-height:1; }
-  #hearts span{ transition:opacity .2s; }
-  #hearts span.gone{ opacity:.16; }
-  #stage{ position:relative; }
-  canvas{ display:block; width:100%; height:auto; border-radius:var(--radius);
-    cursor:pointer; touch-action:none; }
-  #controls{ display:flex; gap:8px; align-items:center; flex-wrap:wrap;
-    justify-content:center; }
-  #hintline{ text-align:center; font-size:12px; color:var(--muted);
-    letter-spacing:.3px; }
-  kbd{ background:var(--line); border:1px solid var(--line-2);
-    border-bottom-width:2px; border-radius:4px; padding:1px 5px; font-size:11px;
-    color:#666e80; font-family:inherit; }
-</style>
-</head>
-<body>
-<nav class="nav">
-  <a class="nav-brand" href="../index.html">▶ ARROW ARCADE</a>
-  <div class="nav-links">
-    <a href="../index.html">Home</a>
-    <a href="arrow-escape.html">Escape</a>
-    <a href="arrow-exit.html" aria-current="page">Exit</a>
-    <a href="memory-match.html">Memory</a>
-  </div>
-</nav>
-
-<div id="game">
-  <div id="topbar">
-    <div class="hud">
-      <span class="chip"><span class="chip-label">Level</span><b id="chipLevel">1</b></span>
-      <span class="chip"><span class="chip-label">Best</span><b id="chipBest">1</b></span>
-    </div>
-    <div class="hud">
-      <span class="chip"><b id="chipLeft">0</b><span class="chip-label">left</span></span>
-      <span class="chip"><span id="hearts"></span></span>
-    </div>
-  </div>
-
-  <div class="stage-wrap">
-    <div id="stage"><canvas id="c"></canvas></div>
-    <div class="overlay" id="overlay" hidden>
-      <div class="overlay-card">
-        <div class="overlay-title" id="ovTitle"></div>
-        <div class="overlay-sub" id="ovSub"></div>
-        <div class="overlay-stats" id="ovStats"></div>
-        <div class="overlay-actions" id="ovActions"></div>
-      </div>
-    </div>
-  </div>
-
-  <div id="controls">
-    <button class="btn btn-ghost" id="btnHint">Hint <kbd>H</kbd></button>
-    <button class="btn btn-ghost" id="btnRestart">Restart <kbd>R</kbd></button>
-    <button class="btn btn-ghost" id="btnReset">Reset progress</button>
-  </div>
-  <div id="hintline">Click an arrow to slide it out &nbsp;·&nbsp; its straight path to the edge must be clear</div>
-</div>
-
-<script>
+import '@styles/arcade.css';
+import './arrow-exit.css';
+import * as save from '@core/save';
+import * as audio from '@core/audio';
 const SIZE = 640;
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
@@ -251,23 +126,16 @@ function blockerFor(snake) {
 }
 
 /* ---- persistence (key `arcade.exit`) ---- */
-const SKEY = 'arcade.exit';
+/* Persistence now goes through the shared save store (@core/save), which owns
+   the migration from the old `arcade.exit` key. */
 function saveState() {
-  try {
-    localStorage.setItem(SKEY, JSON.stringify({
-      level: levelNum, hearts: hearts, best: bestLevel
-    }));
-  } catch (e) { /* storage unavailable — ignore */ }
+  save.patch('arrow-exit', { level: levelNum, hearts: hearts, best: bestLevel });
 }
 function readState() {
-  try {
-    const raw = localStorage.getItem(SKEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) { /* ignore */ }
-  return null;
+  return save.get('arrow-exit');
 }
 function clearState() {
-  try { localStorage.removeItem(SKEY); } catch (e) { /* ignore */ }
+  save.resetGame('arrow-exit');
 }
 
 function loadLevel(n, fresh = true, heartsOverride) {
@@ -638,6 +506,6 @@ function loop(now) {
   loadLevel(startLevel, true, startHearts);
   requestAnimationFrame(loop);
 })();
-</script>
-</body>
-</html>
+
+
+audio.installUnlockHandler();

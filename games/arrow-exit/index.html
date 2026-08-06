@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Arrow Exit</title>
+
+</head>
+<body>
+<!--@nav id="arrow-exit"-->
+
+<div id="game">
+  <div id="topbar">
+    <div class="hud">
+      <span class="chip"><span class="chip-label">Level</span><b id="chipLevel">1</b></span>
+      <span class="chip"><span class="chip-label">Best</span><b id="chipBest">1</b></span>
+    </div>
+    <div class="hud">
+      <span class="chip"><b id="chipLeft">0</b><span class="chip-label">left</span></span>
+      <span class="chip"><span id="hearts"></span></span>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="stage"><canvas id="c"></canvas></div>
+    <div class="overlay" id="overlay" hidden>
+      <div class="overlay-card">
+        <div class="overlay-title" id="ovTitle"></div>
+        <div class="overlay-sub" id="ovSub"></div>
+        <div class="overlay-stats" id="ovStats"></div>
+        <div class="overlay-actions" id="ovActions"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button class="btn btn-ghost" id="btnHint">Hint <kbd>H</kbd></button>
+    <button class="btn btn-ghost" id="btnRestart">Restart <kbd>R</kbd></button>
+    <button class="btn btn-ghost" id="btnReset">Reset progress</button>
+  </div>
+  <div id="hintline">Click an arrow to slide it out &nbsp;·&nbsp; its straight path to the edge must be clear</div>
+</div>
+
+<script type="module" src="/src/games/arrow-exit/main.ts"></script>
+</body>
+</html>

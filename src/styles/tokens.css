@@ -1,0 +1,51 @@
+/* =========================================================================
+   Design tokens — the ONLY place these are defined.
+
+   Previously every game page re-declared this whole block inline as a
+   standalone fallback, and because the pages disagreed about whether to load
+   the shared sheet before or after their own, buttons and overlays genuinely
+   rendered differently per page. One source, loaded through the bundler, is
+   what makes that class of bug impossible.
+   ========================================================================= */
+
+:root {
+  /* Surfaces & background */
+  --bg: #f4f5f7;         /* page background */
+  --surface: #fff;       /* cards, nav, panels */
+  --surface-2: #fbfbfd;  /* subtle inset surface */
+
+  /* Text */
+  --ink: #14161c;        /* primary text */
+  --muted: #8a90a0;      /* secondary text */
+
+  /* Lines */
+  --line: #e6e8ee;       /* hairline borders */
+  --line-2: #d3d7e0;     /* stronger borders (buttons) */
+
+  /* Brand */
+  --primary: #2f6bff;    /* interactive blue */
+  --gold: #ffb703;       /* highlight / reward */
+
+  /* Per-game accents */
+  --escape: #ff4d6d;
+  --exit: #2f6bff;
+  --memory: #12b886;
+  --archer: #7048e8;
+  --tower: #f76707;
+  --runner: #0ca678;
+
+  /* Shape & depth */
+  --radius: 16px;
+  --shadow: 0 8px 30px -8px rgba(0, 0, 0, .16);
+  --shadow-sm: 0 2px 10px -4px rgba(0, 0, 0, .14);
+
+  /* Type — system-ui first. "Segoe UI" led before, which on non-Windows just
+     costs a failed lookup before falling through to the same place. */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  /* Safe-area insets, resolved once so components can use them directly. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}

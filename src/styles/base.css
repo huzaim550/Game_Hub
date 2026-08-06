@@ -1,0 +1,60 @@
+/* ---------- Reset ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  /* dvh, not vh. On mobile, 100vh is the viewport with the URL bar *hidden*,
+     so anything pinned to the bottom (the D-pad) sits underneath it until you
+     scroll. dvh tracks the bar as it collapses. */
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+a { color: inherit; text-decoration: none; }
+
+svg { display: block; }
+
+button { font-family: inherit; }
+
+/* ---------- Layout helpers ---------- */
+.container {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.stage-wrap {
+  position: relative;              /* overlays position against this */
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* Game surfaces must never scroll, rubber-band, or show a tap flash.
+   Without touch-action:none, Android Chrome's pull-to-refresh swallows any
+   downward drag — which is exactly the aim gesture in Stick Archer. */
+canvas,
+.stage-wrap,
+.touch-control {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

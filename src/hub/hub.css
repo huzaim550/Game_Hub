@@ -1,0 +1,71 @@
+/* Layout used only by the hub page. */
+
+.hero {
+  text-align: center;
+  padding: 72px 0 40px;
+}
+
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+
+.hero h1 {
+  font-size: clamp(2.6rem, 8vw, 4.4rem);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.02;
+  margin-bottom: 16px;
+}
+
+.hero h1 .a { color: var(--escape); }
+.hero h1 .r { color: var(--exit); }
+
+.hero p {
+  color: var(--muted);
+  font-size: 1.15rem;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 22px;
+  padding: 12px 0 60px;
+}
+
+.card.is-soon { opacity: .72; }
+
+.card.is-soon .btn {
+  background: var(--surface-2);
+  border-color: var(--line-2);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.site-footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: .88rem;
+  padding: 28px 0 calc(40px + var(--safe-bottom));
+  border-top: 1px solid var(--line);
+}
+
+.site-footer strong { color: var(--ink); font-weight: 700; }
+
+@media (max-width: 560px) {
+  .hero { padding: 44px 0 28px; }
+}
