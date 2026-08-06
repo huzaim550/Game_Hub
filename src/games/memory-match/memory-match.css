@@ -1,0 +1,217 @@
+/* Page-specific layout for Memory Match.
+   Tokens and shared components come from @styles/arcade.css.
+
+   Note the `.mem-card` prefix: the shared design system already owns `.card`
+   for the hub's game tiles, and this page's play surface is also made of cards.
+   Sharing the class name meant the game board inherited hub-tile padding and
+   shadows the moment both stylesheets were loaded together. */
+
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 18px calc(48px + var(--safe-bottom));
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.head h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+
+.head h1 .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--memory);
+}
+
+.head .sub {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.stage-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  padding: 18px;
+}
+
+/* ---- Card grid ---- */
+.board {
+  display: grid;
+  gap: clamp(6px, 1.6vw, 12px);
+  width: 100%;
+}
+
+.mem-card {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border: 0;
+  padding: 0;
+  background: none;
+  perspective: 800px;
+  cursor: pointer;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mem-card:disabled { cursor: default; }
+
+.mem-card-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform .42s cubic-bezier(.2, .7, .3, 1);
+  border-radius: 12px;
+}
+
+.mem-card.flipped .mem-card-inner,
+.mem-card.matched .mem-card-inner { transform: rotateY(180deg); }
+
+.mem-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Back (face-down) */
+.mem-card-back {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .28), transparent 42%),
+    linear-gradient(135deg, var(--memory), #0e9c73);
+  color: rgba(255, 255, 255, .9);
+  border: 1px solid rgba(0, 0, 0, .04);
+}
+
+.mem-card-back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .16;
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, .6) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .6) 75%),
+    linear-gradient(45deg, rgba(255, 255, 255, .6) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .6) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+
+.mem-card-back .glyph {
+  position: relative;
+  font-weight: 900;
+  font-size: clamp(18px, 5vw, 30px);
+  letter-spacing: -1px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .18);
+}
+
+/* Front (face-up) */
+.mem-card-front {
+  background: var(--surface-2);
+  transform: rotateY(180deg);
+  border: 1px solid var(--line);
+  font-size: clamp(22px, 7vw, 42px);
+  line-height: 1;
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .mem-card:not(.flipped):not(.matched):not(:disabled):hover .mem-card-inner {
+    transform: translateY(-4px);
+  }
+  .mem-card:not(.flipped):not(.matched):not(:disabled):hover .mem-card-back {
+    box-shadow: 0 10px 20px rgba(18, 184, 134, .30);
+  }
+}
+
+.mem-card:focus-visible { outline: none; }
+
+.mem-card:focus-visible .mem-card-inner {
+  box-shadow: 0 0 0 3px rgba(47, 107, 255, .45);
+}
+
+.mem-card.matched .mem-card-front {
+  border-color: var(--memory);
+  box-shadow: 0 0 0 2px var(--memory), 0 6px 16px rgba(18, 184, 134, .25);
+}
+
+.mem-card.pop .mem-card-inner { animation: pop .45s ease; }
+
+@keyframes pop {
+  0% { transform: rotateY(180deg) scale(1); }
+  45% { transform: rotateY(180deg) scale(1.12); }
+  100% { transform: rotateY(180deg) scale(1); }
+}
+
+.mem-card.wrong .mem-card-inner { animation: shake .38s ease; }
+
+@keyframes shake {
+  0%, 100% { transform: rotateY(180deg) translateX(0); }
+  25% { transform: rotateY(180deg) translateX(-4px); }
+  75% { transform: rotateY(180deg) translateX(4px); }
+}
+
+/* Flipping a card in 3D is pure decoration. Under reduced-motion, cross-fade
+   the faces instead so the game still reads but nothing spins. */
+@media (prefers-reduced-motion: reduce) {
+  .mem-card-inner { transition: none; }
+  .mem-card.pop .mem-card-inner,
+  .mem-card.wrong .mem-card-inner { animation: none; }
+}
+
+/* Controls line */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.controls .left {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hintline {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.hintline kbd {
+  font-family: inherit;
+  font-weight: 800;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+  color: var(--ink);
+}
+
+@media (max-width: 480px) {
+  .head h1 { font-size: 22px; }
+  .stage-wrap { padding: 12px; }
+  .wrap { padding: 18px 12px 40px; }
+}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Flip cards and find every pair. Grids grow as you climb.">
+<meta name="theme-color" content="#f4f5f7">
+<title>Memory Match — Arrow Arcade</title>
+</head>
+<body>
+
+<!--@nav id="memory-match"-->
+
+<main class="wrap">
+  <div class="head">
+    <div>
+      <h1><span class="dot"></span> Memory Match</h1>
+      <div class="sub">Flip cards, find every pair. Grids grow as you climb.</div>
+    </div>
+  </div>
+
+  <div class="hud" id="hud"></div>
+
+  <div class="stage-wrap" id="stage">
+    <div class="board" id="board" role="grid" aria-label="Memory match board"></div>
+  </div>
+
+  <div class="controls">
+    <div class="left">
+      <button class="btn" id="btnRestart">Restart level</button>
+      <button class="btn btn-ghost" id="btnReset">Reset progress</button>
+    </div>
+    <div class="hintline">
+      Tap a card to flip. Match all pairs. &nbsp;<kbd>R</kbd> restart level.
+    </div>
+  </div>
+</main>
+
+<script type="module" src="/src/games/memory-match/main.ts"></script>
+</body>
+</html>

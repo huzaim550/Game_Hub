@@ -1,0 +1,21 @@
+/* Page-specific layout for arrow-exit.
+   Tokens and shared components now come from @styles/arcade.css — this file
+   only holds what is genuinely unique to this game's page. */
+
+#game{ width:min(94vw,640px); margin:20px auto; padding:0 12px;
+  display:flex; flex-direction:column; gap:14px; }
+#topbar{ display:flex; justify-content:space-between; align-items:center;
+  gap:10px; flex-wrap:wrap; }
+#hearts{ letter-spacing:2px; font-size:15px; line-height:1; }
+#hearts span{ transition:opacity .2s; }
+#hearts span.gone{ opacity:.16; }
+#stage{ position:relative; }
+canvas{ display:block; width:100%; height:auto; border-radius:var(--radius);
+  cursor:pointer; touch-action:none; }
+#controls{ display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+  justify-content:center; }
+#hintline{ text-align:center; font-size:12px; color:var(--muted);
+  letter-spacing:.3px; }
+kbd{ background:var(--line); border:1px solid var(--line-2);
+  border-bottom-width:2px; border-radius:4px; padding:1px 5px; font-size:11px;
+  color:#666e80; font-family:inherit; }

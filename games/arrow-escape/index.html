@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Dodge the patrolling blocks, collect every coin and reach the exit across ten levels.">
+<meta name="theme-color" content="#f4f5f7">
+<title>Arrow Escape — Arrow Arcade</title>
+</head>
+<body>
+
+<!--@nav id="arrow-escape"-->
+
+<div id="page">
+  <div class="topline">
+    <h1>Arrow <span class="accent">Escape</span></h1>
+    <button class="btn btn-ghost" id="reset-btn">Reset progress</button>
+  </div>
+
+  <div class="hud" id="hud"></div>
+
+  <!-- The stage is sized by aspect-ratio up front so the canvas arriving later
+       never shifts the page (CLS). -->
+  <div class="stage-wrap is-loading" id="stage">
+    <div class="stage-skeleton" aria-hidden="true"></div>
+  </div>
+
+  <div id="touch-zone" class="touch-control" aria-hidden="true"></div>
+
+  <p id="hint">
+    <kbd>WASD</kbd> / <kbd>arrows</kbd> to move · <kbd>R</kbd> to restart · drag anywhere on touch
+  </p>
+</div>
+
+<script type="module" src="/src/games/arrow-escape/main.ts"></script>
+</body>
+</html>

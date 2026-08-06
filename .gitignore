@@ -8,3 +8,19 @@ Thumbs.db
 
 # Local Claude Code settings (also covered by global ignore)
 .claude/settings.local.json
+
+# Build output
+node_modules/
+dist/
+dist-server/
+*.local
+.env
+.env.*
+!.env.example
+
+# Test / tooling
+coverage/
+.vite/
+stats.html
+test-results/
+playwright-report/
