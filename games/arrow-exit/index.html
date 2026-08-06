@@ -3,43 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Arrow Exit</title>
-
+<meta name="description" content="Slide every arrow off the board — but only when its path to the edge is clear. Always solvable.">
+<meta name="theme-color" content="#f4f5f7">
+<title>Arrow Exit — Arrow Arcade</title>
 </head>
 <body>
+
 <!--@nav id="arrow-exit"-->
 
-<div id="game">
+<main id="game">
   <div id="topbar">
-    <div class="hud">
-      <span class="chip"><span class="chip-label">Level</span><b id="chipLevel">1</b></span>
-      <span class="chip"><span class="chip-label">Best</span><b id="chipBest">1</b></span>
-    </div>
-    <div class="hud">
-      <span class="chip"><b id="chipLeft">0</b><span class="chip-label">left</span></span>
-      <span class="chip"><span id="hearts"></span></span>
-    </div>
+    <h1>Arrow <span class="accent">Exit</span></h1>
+    <button class="btn btn-ghost" id="reset-btn">Reset progress</button>
   </div>
 
-  <div class="stage-wrap">
-    <div id="stage"><canvas id="c"></canvas></div>
-    <div class="overlay" id="overlay" hidden>
-      <div class="overlay-card">
-        <div class="overlay-title" id="ovTitle"></div>
-        <div class="overlay-sub" id="ovSub"></div>
-        <div class="overlay-stats" id="ovStats"></div>
-        <div class="overlay-actions" id="ovActions"></div>
-      </div>
-    </div>
+  <div class="hud" id="hud"></div>
+
+  <div class="stage-wrap is-loading" id="stage">
+    <div class="stage-skeleton" aria-hidden="true"></div>
   </div>
 
   <div id="controls">
-    <button class="btn btn-ghost" id="btnHint">Hint <kbd>H</kbd></button>
-    <button class="btn btn-ghost" id="btnRestart">Restart <kbd>R</kbd></button>
-    <button class="btn btn-ghost" id="btnReset">Reset progress</button>
+    <button class="btn" id="btn-hint">Hint</button>
+    <button class="btn" id="btn-undo">Undo</button>
+    <button class="btn" id="btn-restart">Restart</button>
+    <button class="btn btn-ghost" id="btn-daily">Daily puzzle</button>
   </div>
-  <div id="hintline">Click an arrow to slide it out &nbsp;·&nbsp; its straight path to the edge must be clear</div>
-</div>
+
+  <p id="hintline">
+    Tap an arrow to slide it out — its path to the edge must be clear.
+    <kbd>H</kbd> hint · <kbd>U</kbd> undo · <kbd>R</kbd> restart
+  </p>
+</main>
 
 <script type="module" src="/src/games/arrow-exit/main.ts"></script>
 </body>

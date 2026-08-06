@@ -18,6 +18,12 @@ body {
   padding-right: var(--safe-right);
 }
 
+/* The UA stylesheet hides [hidden] with a low-specificity `display: none`, so
+   ANY author rule that sets display on the same element silently defeats it —
+   e.g. `#menu { display: flex }` left the menu on screen after the game began.
+   Making the attribute authoritative is the reliable fix. */
+[hidden] { display: none !important; }
+
 a { color: inherit; text-decoration: none; }
 
 svg { display: block; }

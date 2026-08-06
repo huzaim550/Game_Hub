@@ -1,3 +1,5 @@
+import { settings } from './save';
+
 /** Device and viewport facts the games need, resolved once. */
 
 export const isTouch: boolean =
@@ -22,8 +24,12 @@ motionQuery?.addEventListener('change', (e) => {
   reducedMotionNow = e.matches;
 });
 
+/**
+ * True when the OS asks for reduced motion OR the player has turned it on in
+ * settings. Checking only the media query made the in-app toggle do nothing.
+ */
 export function reducedMotion(): boolean {
-  return reducedMotionNow;
+  return reducedMotionNow || settings().motion === 'reduced';
 }
 
 export type Orientation = 'portrait' | 'landscape';
@@ -74,6 +80,10 @@ export function safeArea(): SafeArea {
  * actual FPS probe and downgrade at runtime.
  */
 export function estimateQuality(): 'low' | 'high' {
+  // An explicit choice in settings always wins over the guess.
+  const preference = settings().quality;
+  if (preference === 'low' || preference === 'high') return preference;
+
   if (typeof navigator === 'undefined') return 'high';
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
   if (typeof mem === 'number' && mem <= 2) return 'low';

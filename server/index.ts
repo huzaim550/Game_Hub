@@ -1,7 +1,10 @@
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
+import { WebSocketServer } from 'ws';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { WS_PATH } from '../shared/protocol.js';
+import { Gateway } from './ws/gateway.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const isProd = process.env.NODE_ENV === 'production';
@@ -53,6 +56,25 @@ if (isProd) {
   }));
 }
 
+/**
+ * Multiplayer lives in the same process as the static site.
+ *
+ * One Railway service, one deploy, and the client can derive the socket URL
+ * from its own origin — no cross-origin setup and no second thing to keep in
+ * sync with the frontend.
+ */
+const gateway = new Gateway((msg) => app.log.info(msg));
+const wss = new WebSocketServer({ noServer: true });
+
+app.server.on('upgrade', (req, socket, head) => {
+  const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
+  if (pathname !== WS_PATH) {
+    socket.destroy();
+    return;
+  }
+  wss.handleUpgrade(req, socket, head, (ws) => gateway.attach(ws, req));
+});
+
 const port = Number(process.env.PORT ?? 3000);
 
 // host must be 0.0.0.0 — binding to localhost makes the container unreachable
@@ -62,6 +84,9 @@ await app.listen({ port, host: '0.0.0.0' });
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.once(signal, () => {
     app.log.info({ signal }, 'shutting down');
+    // Tell live matches the server is going, so players see a message instead
+    // of a hung game. Railway sends SIGTERM on every redeploy.
+    gateway.shutdown();
     app.close().then(
       () => process.exit(0),
       () => process.exit(1),

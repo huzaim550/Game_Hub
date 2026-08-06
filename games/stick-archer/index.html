@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Turn-based stick-figure archery duel. Play the bot or pass the phone to a friend.">
+<meta name="theme-color" content="#f4f5f7">
+<title>Stick Archer — Arrow Arcade</title>
+</head>
+<body>
+
+<!--@nav id="stick-archer"-->
+
+<main id="game">
+  <div id="topbar">
+    <h1>Stick <span class="accent">Archer</span></h1>
+    <button class="btn btn-ghost" id="reset-btn">Reset record</button>
+  </div>
+
+  <section id="menu">
+    <p class="lede">
+      Drag anywhere to draw the bow. Angle and power are up to you —
+      and so is reading the wind.
+    </p>
+
+    <div class="mode">
+      <h2>Play the bot</h2>
+      <div class="row">
+        <button class="btn" id="play-bot-easy">Easy</button>
+        <button class="btn btn-primary" id="play-bot-normal">Normal</button>
+        <button class="btn" id="play-bot-hard">Hard</button>
+      </div>
+    </div>
+
+    <div class="mode">
+      <h2>Two players</h2>
+      <div class="row">
+        <button class="btn" id="play-local">Pass &amp; play on this device</button>
+      </div>
+      <p class="note">Takes turns on one screen — the board is covered between shots.</p>
+    </div>
+
+    <div class="mode">
+      <h2>Online</h2>
+      <div class="row">
+        <button class="btn btn-primary" id="host-room">Create a room</button>
+        <input class="code-input" id="join-code" maxlength="4" placeholder="CODE"
+               autocomplete="off" autocapitalize="characters" spellcheck="false"
+               aria-label="Room code">
+        <button class="btn" id="join-room">Join</button>
+      </div>
+      <p class="note" id="online-status"></p>
+      <div class="room-share" id="room-share" hidden>
+        <span>Room code</span>
+        <strong id="room-code">----</strong>
+        <button class="btn btn-ghost" id="share-room">Share link</button>
+      </div>
+    </div>
+
+    <p id="stats"></p>
+  </section>
+
+  <div class="stage-wrap is-loading" id="stage" hidden>
+    <div class="stage-skeleton" aria-hidden="true"></div>
+  </div>
+</main>
+
+<script type="module" src="/src/games/stick-archer/main.ts"></script>
+</body>
+</html>

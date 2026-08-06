@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Sound, haptics, motion and saved progress for Arrow Arcade.">
+<meta name="theme-color" content="#f4f5f7">
+<title>Settings — Arrow Arcade</title>
+</head>
+<body>
+
+<!--@nav-->
+
+<main class="container settings">
+  <header class="settings-head">
+    <h1>Settings</h1>
+    <p>Stored on this device only. Nothing is sent anywhere.</p>
+  </header>
+
+  <section class="panel">
+    <h2>Game feel</h2>
+
+    <label class="row">
+      <span><strong>Sound</strong><small>Synthesized effects — no downloads.</small></span>
+      <input type="checkbox" id="set-sound">
+    </label>
+
+    <label class="row">
+      <span><strong>Vibration</strong><small>Ignored on devices without it, including iPhone.</small></span>
+      <input type="checkbox" id="set-haptics">
+    </label>
+
+    <label class="row">
+      <span><strong>Reduced motion</strong><small>Turns off shake, flashes and bounces.</small></span>
+      <input type="checkbox" id="set-motion">
+    </label>
+
+    <label class="row">
+      <span><strong>Graphics quality</strong><small>Lower this if a game stutters.</small></span>
+      <select id="set-quality">
+        <option value="auto">Auto</option>
+        <option value="high">High</option>
+        <option value="low">Low</option>
+      </select>
+    </label>
+
+    <label class="row">
+      <span><strong>Display name</strong><small>Shown to your opponent in online duels.</small></span>
+      <input type="text" id="set-name" maxlength="16" autocomplete="off">
+    </label>
+  </section>
+
+  <section class="panel">
+    <h2>Progress</h2>
+    <div id="progress-list"></div>
+    <div class="danger">
+      <button class="btn btn-ghost" id="reset-all">Reset everything</button>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="/src/settings/main.ts"></script>
+</body>
+</html>

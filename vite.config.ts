@@ -14,6 +14,10 @@ const pages = {
   'arrow-escape': r('games/arrow-escape/index.html'),
   'arrow-exit': r('games/arrow-exit/index.html'),
   'memory-match': r('games/memory-match/index.html'),
+  'stack-tower': r('games/stack-tower/index.html'),
+  'neon-runner': r('games/neon-runner/index.html'),
+  'stick-archer': r('games/stick-archer/index.html'),
+  settings: r('settings/index.html'),
 };
 
 export default defineConfig({

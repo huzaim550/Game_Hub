@@ -74,8 +74,8 @@ export const CATALOG: readonly GameMeta[] = [
     icon: `<circle cx="11" cy="7" r="3.2" fill="currentColor"/>
       <path d="M11 11v8m0 0l-4 7m4-7l4 7m-8-11h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M24 6a13 13 0 0 1 0 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".55"/>`,
-    tags: ['2p', 'online'],
-    status: 'soon',
+    tags: ['2p'],
+    status: 'live',
   },
   {
     id: 'stack-tower',
@@ -88,7 +88,7 @@ export const CATALOG: readonly GameMeta[] = [
       <rect x="8" y="15" width="16" height="6" rx="1.6" fill="currentColor" opacity=".65"/>
       <rect x="11" y="8" width="13" height="6" rx="1.6" fill="currentColor" opacity=".4"/>`,
     tags: ['solo', 'endless'],
-    status: 'soon',
+    status: 'live',
   },
   {
     id: 'neon-runner',
@@ -101,7 +101,7 @@ export const CATALOG: readonly GameMeta[] = [
       <path d="M19 11l-4 6 4 4-1 7m1-11l5 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
       <path d="M3 12h7M2 18h6M4 24h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".45"/>`,
     tags: ['solo', 'endless'],
-    status: 'soon',
+    status: 'live',
   },
 ];
 
@@ -126,6 +126,7 @@ export function navHTML(activeId?: GameId): string {
   <div class="nav-links">
       <a href="/"${homeCurrent}>Home</a>
 ${links}
+      <a href="/settings/" aria-label="Settings">⚙</a>
   </div>
 </nav>`;
 }
