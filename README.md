@@ -84,10 +84,17 @@ end-to-end Playwright check.
 One service serves the static build *and* the multiplayer WebSocket, so there is
 nothing to keep in sync between two deploys.
 
-- Build: `npm ci && npm run build` · Start: `npm start` · Healthcheck: `/healthz`
+- Build: `npm run build` · Start: `npm start` · Healthcheck: `/healthz`
 - The server binds `0.0.0.0` and honours `PORT`. Binding to localhost is the
   classic Railway failure and surfaces only as a healthcheck timeout.
 - Old `/games/*.html` URLs 301 to their new locations.
+
+> **Never put `npm ci` in `buildCommand`.** Nixpacks already installs
+> dependencies — devDependencies included — in an earlier layer, and Railway
+> mounts a build cache at `/app/node_modules/.cache`. `npm ci` wipes
+> `node_modules` before installing, hits that mount point, and fails the deploy
+> with `EBUSY: resource busy or locked, rmdir '/app/node_modules/.cache'`.
+> `buildCommand` should only build.
 
 > **`numReplicas` must stay at 1.** Multiplayer rooms live in process memory, so a
 > second replica means two players can land on different instances and never find
