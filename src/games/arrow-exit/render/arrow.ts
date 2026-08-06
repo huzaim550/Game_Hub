@@ -111,7 +111,11 @@ export function drawArrow(
   gfx.fillPath();
 
   // Centred gloss for a tube-like depth.
-  gfx.lineStyle(W * 0.34, st.gloss, st.alpha * 0.9);
+  //
+  // Kept deliberately thin and faint: at W*0.34 and near-full opacity it read
+  // as a white core with a coloured outline, so the arrows looked hollow rather
+  // than solid.
+  gfx.lineStyle(W * 0.2, st.gloss, st.alpha * 0.3);
   strokePath(gfx, shaft);
 }
 

@@ -1,5 +1,5 @@
 import { type Rng, randInt } from '@core/rng';
-import { ROWS, SPEED_MIN, SPEED_MAX } from './constants';
+import { ROWS, SPEED_MIN, SPEED_MAX, HIGHEST_REACHABLE_ROW } from './constants';
 
 /**
  * Hand-authored level chunks, assembled at run time.
@@ -7,12 +7,19 @@ import { ROWS, SPEED_MIN, SPEED_MAX } from './constants';
  * Fully random obstacle placement in an endless runner eventually produces
  * something unclearable, and the player reads that as the game cheating. So the
  * pieces are authored, each tagged with the entry-speed window in which it is
- * actually clearable, and only pieces valid at the current speed are picked.
- * chunks.test.ts checks every gap against the real jump arc, so an unfair chunk
- * fails the build rather than ruining someone's run.
+ * clearable, and only pieces valid at the current speed get picked.
+ *
+ * Every piece here respects two hard limits, both checked by chunks.test.ts:
+ *
+ *   - Nothing landable sits above row HIGHEST_REACHABLE_ROW. A jump climbs
+ *     ~187px; an earlier version placed platforms 200px up with lethal spikes
+ *     underneath, so the only safe route did not physically exist.
+ *   - No ground gap or run of spikes is wider than a jump at the piece's own
+ *     minimum speed.
  *
  * Legend per row (ROWS rows tall, bottom row is the ground line):
- *   `.` empty   `#` solid   `^` spike (lethal)   `o` coin   `=` floating platform
+ *   `.` empty   `#` solid ground   `^` spike (lethal)   `o` coin
+ *   `=` thin floating platform
  */
 export interface Chunk {
   id: string;
@@ -75,7 +82,7 @@ export const CHUNKS: readonly Chunk[] = [
       '......oo........',
       '................',
       '................',
-      '######...#######',
+      '######..########',
     ],
   },
   {
@@ -105,9 +112,9 @@ export const CHUNKS: readonly Chunk[] = [
       '................',
       '................',
       '................',
+      '................',
       '.........ooo....',
       '........=====...',
-      '................',
       '................',
       G,
     ],
@@ -155,11 +162,11 @@ export const CHUNKS: readonly Chunk[] = [
       '................',
       '................',
       '................',
+      '................',
       '.....ooooo......',
       '....=======.....',
       '................',
-      '................',
-      '.....^^^^^......',
+      '.....^^^........',
       G,
     ],
   },
@@ -176,7 +183,7 @@ export const CHUNKS: readonly Chunk[] = [
       '.....o.....o....',
       '................',
       '................',
-      '..........^.....',
+      '...........^....',
       '#####...########',
     ],
   },
@@ -189,12 +196,12 @@ export const CHUNKS: readonly Chunk[] = [
       '................',
       '................',
       '................',
-      '..........ooo...',
-      '.........=====..',
+      '................',
+      '.........ooo....',
+      '.........====...',
       '.....===........',
       '................',
-      '................',
-      '########....####',
+      G,
     ],
   },
 ];
@@ -231,9 +238,10 @@ export function pickChunk(
   );
 
   // Relax the no-repeat rule before ever relaxing fairness.
-  const pool = eligible.length > 0
-    ? eligible
-    : CHUNKS.filter((c) => c.difficulty <= ceiling && speed >= c.minSpeed);
+  const pool =
+    eligible.length > 0
+      ? eligible
+      : CHUNKS.filter((c) => c.difficulty <= ceiling && speed >= c.minSpeed);
 
   return (pool[randInt(rng, pool.length)] ?? CHUNKS[0]) as Chunk;
 }
@@ -244,17 +252,38 @@ export function chunkWidth(c: Chunk): number {
 
 /** Ground-line gaps as [startCol, endColExclusive] pairs. */
 export function gapsOf(c: Chunk): [number, number][] {
-  const ground = c.rows[ROWS - 1] ?? '';
-  const gaps: [number, number][] = [];
+  return runsOf(c.rows[ROWS - 1] ?? '', (ch) => ch !== '#');
+}
+
+/** Runs of lethal spikes on a given row. */
+export function spikeRunsOf(c: Chunk, row: number): [number, number][] {
+  return runsOf(c.rows[row] ?? '', (ch) => ch === '^');
+}
+
+/** Every row index that holds a floating platform. */
+export function platformRows(c: Chunk): number[] {
+  const rows: number[] = [];
+  c.rows.forEach((row, i) => {
+    if (row.includes('=')) rows.push(i);
+  });
+  return rows;
+}
+
+/** True if any landable surface sits higher than a jump can reach. */
+export function hasUnreachablePlatform(c: Chunk): boolean {
+  return platformRows(c).some((r) => r < HIGHEST_REACHABLE_ROW);
+}
+
+function runsOf(row: string, match: (ch: string) => boolean): [number, number][] {
+  const runs: [number, number][] = [];
   let start = -1;
-  for (let i = 0; i <= ground.length; i++) {
-    const solid = ground[i] === '#';
-    if (!solid && start === -1) start = i;
-    else if (solid && start !== -1) {
-      gaps.push([start, i]);
+  for (let i = 0; i <= row.length; i++) {
+    const hit = i < row.length && match(row[i] as string);
+    if (hit && start === -1) start = i;
+    else if (!hit && start !== -1) {
+      runs.push([start, i]);
       start = -1;
     }
   }
-  if (start !== -1) gaps.push([start, ground.length]);
-  return gaps;
+  return runs;
 }

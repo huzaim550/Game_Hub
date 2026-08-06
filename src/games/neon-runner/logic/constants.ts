@@ -12,14 +12,27 @@ export const PLAYER_W = 26;
 export const PLAYER_H = 34;
 
 export const GRAVITY = 1800;
-export const JUMP_V = -720;
+export const JUMP_V = -820;
 
 /**
  * Airtime for a full jump. Every gap in every chunk must be crossable within
  * this at the chunk's declared minimum speed — that is what makes procedurally
  * assembled levels fair without needing a solver.
  */
-export const AIR_TIME = (2 * Math.abs(JUMP_V)) / GRAVITY; // 0.8s
+export const AIR_TIME = (2 * Math.abs(JUMP_V)) / GRAVITY;
+
+/**
+ * How high a full jump actually reaches, v^2 / 2g.
+ *
+ * This number is the constraint the level pieces have to respect, and it was
+ * previously not checked at all: platforms sat 200px up with lethal spikes
+ * underneath, while a jump only climbs ~187px. The route simply did not exist —
+ * which reads to a player as the game cheating, because it is.
+ */
+export const JUMP_HEIGHT = (JUMP_V * JUMP_V) / (2 * GRAVITY);
+
+/** Highest row a player can land on, given JUMP_HEIGHT above the ground row. */
+export const HIGHEST_REACHABLE_ROW = GROUND_ROW - Math.floor(JUMP_HEIGHT / CELL);
 
 /** Releasing early cuts the rise, giving fine height control. */
 export const JUMP_CUT = 0.45;

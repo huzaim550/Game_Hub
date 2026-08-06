@@ -94,11 +94,16 @@ export class PlayScene extends BaseScene {
         w: CELL,
         h: CELL,
         draw: (g, w, h) => {
-          g.fillStyle(0x1b2430, 1);
+          // Was 0x1b2430 against a 0x0d1117 background — so close in value that
+          // the ground was nearly invisible and you couldn't read where the
+          // platform edges were.
+          g.fillStyle(0x243044, 1);
           g.fillRect(0, 0, w, h);
+          g.fillStyle(0x2f3d55, 1);
+          g.fillRect(1, 1, w - 2, h - 2);
           // A lit top edge is what sells the neon look at almost zero cost.
           g.fillStyle(pal.runner, 1);
-          g.fillRect(0, 0, w, 3);
+          g.fillRect(0, 0, w, 4);
         },
       },
     ] satisfies TexSpec[]);
@@ -127,18 +132,36 @@ export class PlayScene extends BaseScene {
     kb?.on('keydown-UP', () => this.onJumpPressed());
     kb?.on('keydown-R', () => this.reset());
 
+    // Debug-only hook so tests can measure the player's on-screen position and
+    // catch camera jitter, which is invisible to a screenshot.
+    if (new URLSearchParams(location.search).has('debug')) {
+      (window as unknown as { __runnerProbe?: () => unknown }).__runnerProbe = () => ({
+        screenX: this.player.x - this.cameras.main.scrollX,
+        screenY: this.player.y - this.cameras.main.scrollY,
+        vy: this.player.body.velocity.y,
+        bodies: this.bodyCount(),
+      });
+    }
+
     this.reset();
   }
 
   private buildParallax(): void {
     const pal = palette();
     this.bg = [];
-    // Three scrolling bands. Cheap, and they give the speed somewhere to read.
+
+    // Thin scrolling rules rather than full-height slabs.
+    //
+    // These were three 110-130px bands of tinted colour stacked up the screen,
+    // which read as giant flat rectangles competing with the level instead of
+    // sitting behind it. Speed is legible from a few moving lines; it does not
+    // need half the screen.
     const layers: { y: number; h: number; color: number; alpha: number }[] = [
-      { y: 90, h: 110, color: pal.archer, alpha: 0.1 },
-      { y: 200, h: 130, color: pal.runner, alpha: 0.09 },
-      { y: 320, h: 120, color: pal.exit, alpha: 0.08 },
+      { y: 150, h: 2, color: pal.archer, alpha: 0.35 },
+      { y: 250, h: 2, color: pal.exit, alpha: 0.3 },
+      { y: 340, h: 3, color: pal.runner, alpha: 0.25 },
     ];
+
     layers.forEach((l, i) => {
       const t = this.add
         .tileSprite(0, l.y, WORLD_W, l.h, 'px')
@@ -284,7 +307,6 @@ export class PlayScene extends BaseScene {
     }
 
     this.distance = Math.max(0, this.player.x - this.startX);
-    this.cameras.main.scrollX = this.player.x - PLAYER_X;
 
     for (let i = 0; i < this.bg.length; i++) {
       const layer = this.bg[i];
@@ -302,15 +324,43 @@ export class PlayScene extends BaseScene {
     this.updateHud();
   }
 
-  /** Destroy bodies well behind the camera; an endless run would otherwise leak. */
+  /**
+   * The camera must be pinned to the player EVERY rendered frame.
+   *
+   * This lived in fixedUpdate, which runs zero-to-many times per frame
+   * depending on the accumulator. On frames where it ran zero times, Arcade
+   * physics had already advanced the player but the camera had not followed —
+   * so the player visibly jittered back and forth against a scrolling world.
+   * Anything that must agree with what is on screen belongs here, not in the
+   * fixed step.
+   */
+  protected override interpolate(): void {
+    if (!this.player) return;
+    this.cameras.main.scrollX = this.player.x - PLAYER_X;
+  }
+
+  /**
+   * Destroy bodies well behind the camera; an endless run would otherwise leak.
+   *
+   * The iteration is over a COPY of the children. `getChildren()` returns the
+   * group's live array, and destroying a sprite removes it from that array
+   * mid-loop — which shifts every later index down and silently skips half the
+   * candidates on each pass. Bodies accumulated over a long run, and the
+   * physics step got heavier the further you got.
+   */
   private recycle(): void {
     const cutoff = this.cameras.main.scrollX - CELL * 4;
     for (const group of [this.solids, this.spikes, this.coins]) {
-      for (const child of group.getChildren()) {
+      for (const child of [...group.getChildren()]) {
         const s = child as Phaser.Physics.Arcade.Sprite;
-        if (s.x < cutoff) group.killAndHide(s), s.destroy();
+        if (s.x < cutoff) s.destroy();
       }
     }
+  }
+
+  /** Live physics bodies, for the leak regression test. */
+  bodyCount(): number {
+    return this.solids.getLength() + this.spikes.getLength() + this.coins.getLength();
   }
 
   private collectCoin(coin: Phaser.Types.Physics.Arcade.GameObjectWithBody): void {

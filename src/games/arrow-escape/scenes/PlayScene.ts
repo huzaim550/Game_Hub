@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BaseScene } from '@core/phaser/BaseScene';
-import { palette } from '@core/phaser/palette';
+import { palette, mix } from '@core/phaser/palette';
 import * as save from '@core/save';
 import { orientation, isTouch, reducedMotion } from '@core/device';
 import type { Overlay } from '@core/ui/overlay';
@@ -49,7 +49,7 @@ export class PlayScene extends BaseScene {
   private blockImgs: Phaser.GameObjects.Image[] = [];
   private coinImgs: Phaser.GameObjects.Image[] = [];
   private goalImg!: Phaser.GameObjects.Image;
-  private maze!: Phaser.GameObjects.RenderTexture;
+  private maze!: Phaser.GameObjects.Graphics;
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
 
   private deaths = 0;
@@ -81,9 +81,14 @@ export class PlayScene extends BaseScene {
     this.cameras.main.setBackgroundColor(pal.surface);
     this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
 
-    // The maze is static for the whole level, so it is drawn once into a single
-    // texture. The original redrew every wall tile with roundRect every frame.
-    this.maze = this.add.renderTexture(0, 0, WORLD_W, WORLD_H).setOrigin(0, 0).setDepth(0);
+    // The maze is static for the whole level, so it is drawn once into a
+    // Graphics object and left alone.
+    //
+    // This was a RenderTexture + stamp(), which silently drew NOTHING under
+    // Phaser 4 — the board rendered as blank white with the player and blocks
+    // floating on it. Graphics has no such ambiguity, and 240 rects once per
+    // level is free.
+    this.maze = this.add.graphics().setDepth(0);
 
     this.goalImg = this.add.image(0, 0, 'goal').setDepth(1);
     this.ghostImg = this.add.image(0, 0, 'ghost').setDepth(2).setAlpha(0.22).setVisible(false);
@@ -154,13 +159,35 @@ export class PlayScene extends BaseScene {
   }
 
   private drawMaze(): void {
-    this.maze.clear();
+    const pal = palette();
+    const g = this.maze;
+    g.clear();
+
+    // Floor.
+    g.fillStyle(pal.surface, 1);
+    g.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Faint grid dots, so movement has something to read against.
+    g.fillStyle(pal.ink, 0.05);
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        const key = this.isWall(c, r) ? 'wall' : 'floor';
-        // Phaser 4 renamed RenderTexture.drawFrame to stamp; origin defaults to
-        // the centre, so pin it to the top-left to keep tile maths simple.
-        this.maze.stamp(key, undefined, c * TILE, r * TILE, { originX: 0, originY: 0 });
+        if (this.isWall(c, r)) continue;
+        g.fillCircle(c * TILE + TILE / 2, r * TILE + TILE / 2, 1.6);
+      }
+    }
+
+    // Walls, with a lit top edge for a bit of depth.
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!this.isWall(c, r)) continue;
+        const x = c * TILE;
+        const y = r * TILE;
+        g.fillStyle(pal.line2, 1);
+        g.fillRect(x, y, TILE, TILE);
+        g.fillStyle(mix(pal.line2, 0xffffff, 0.45), 1);
+        g.fillRect(x, y, TILE, 4);
+        g.fillStyle(mix(pal.line2, 0x000000, 0.1), 1);
+        g.fillRect(x, y + TILE - 3, TILE, 3);
       }
     }
   }

@@ -1,7 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import { mulberry32 } from '@core/rng';
-import { CHUNKS, pickChunk, chunkWidth, gapsOf, maxDifficultyFor } from './chunks';
-import { CELL, ROWS, SPEED_MIN, SPEED_MAX, jumpReach, speedFor } from './constants';
+import {
+  CHUNKS,
+  pickChunk,
+  chunkWidth,
+  gapsOf,
+  spikeRunsOf,
+  hasUnreachablePlatform,
+  maxDifficultyFor,
+} from './chunks';
+import {
+  CELL,
+  ROWS,
+  SPEED_MIN,
+  SPEED_MAX,
+  JUMP_HEIGHT,
+  HIGHEST_REACHABLE_ROW,
+  jumpReach,
+  speedFor,
+} from './constants';
 
 /**
  * An endless runner that can spawn an impossible jump doesn't read as "hard",
@@ -21,7 +38,7 @@ describe('chunk geometry', () => {
     expect(c.minSpeed).toBeGreaterThanOrEqual(SPEED_MIN);
   });
 
-  /** THE FAIRNESS TEST. */
+  /** THE FAIRNESS TESTS. */
   it.each(CHUNKS.map((c) => [c.id, c] as const))(
     '%s has no gap wider than a jump at its slowest fair speed',
     (_id, c) => {
@@ -37,6 +54,48 @@ describe('chunk geometry', () => {
       }
     },
   );
+
+  /**
+   * Spikes were never checked at all, only ground gaps. A run of five spikes is
+   * a 250px hazard that has to be cleared in one jump exactly like a gap does.
+   */
+  it.each(CHUNKS.map((c) => [c.id, c] as const))(
+    '%s has no run of spikes wider than a jump',
+    (_id, c) => {
+      const reach = jumpReach(c.minSpeed);
+      for (let row = 0; row < ROWS; row++) {
+        for (const [start, end] of spikeRunsOf(c, row)) {
+          const width = (end - start) * CELL;
+          expect(
+            width,
+            `${c.id}: ${width}px of spikes on row ${row} exceeds jump reach ${reach}px`,
+          ).toBeLessThanOrEqual(reach * 0.8);
+        }
+      }
+    },
+  );
+
+  /**
+   * The bug that made the game feel like it was cheating: platforms placed
+   * 200px above the ground when a jump only climbs ~187px, with lethal spikes
+   * underneath. The safe route did not exist.
+   */
+  it.each(CHUNKS.map((c) => [c.id, c] as const))(
+    '%s puts every platform within jumping height',
+    (_id, c) => {
+      expect(
+        hasUnreachablePlatform(c),
+        `${c.id}: has a platform above row ${HIGHEST_REACHABLE_ROW}, which a ${JUMP_HEIGHT.toFixed(0)}px jump cannot reach`,
+      ).toBe(false);
+    },
+  );
+
+  it('the reachability envelope is what the chunks were authored against', () => {
+    // If these change, every chunk needs re-checking — hence the assertion.
+    expect(JUMP_HEIGHT).toBeGreaterThan(150);
+    expect(HIGHEST_REACHABLE_ROW).toBeLessThanOrEqual(6);
+    expect(jumpReach(SPEED_MIN)).toBeGreaterThan(3 * CELL);
+  });
 
   it('never opens or closes a chunk with a gap, so chunks always join safely', () => {
     // Two chunks abutting could otherwise combine into one double-width gap.

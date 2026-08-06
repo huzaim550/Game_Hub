@@ -27,8 +27,13 @@ export interface TowerDeps {
 
 /** Rows kept visible below the top before we stop drawing them. */
 const VISIBLE_ROWS = 14;
-/** Screen y where the current block sits. */
-const DROP_Y = WORLD_H - 240;
+/**
+ * Screen y of the top of the tower.
+ *
+ * Sits high in the frame so the stack below stays visible — at WORLD_H - 240
+ * only about seven blocks fitted on screen and everything above was blank sky.
+ */
+const DROP_Y = Math.round(WORLD_H * 0.34);
 
 export class PlayScene extends BaseScene {
   private deps!: TowerDeps;
@@ -36,6 +41,7 @@ export class PlayScene extends BaseScene {
   private running = false;
 
   private stack!: Phaser.GameObjects.Container;
+  private placed: Phaser.GameObjects.Image[] = [];
   private curImg!: Phaser.GameObjects.Image;
   private targetCamY = 0;
 
@@ -63,6 +69,7 @@ export class PlayScene extends BaseScene {
   reset(): void {
     this.tower = initTower();
     this.stack.removeAll(true);
+    this.placed = [];
     this.targetCamY = 0;
     this.stack.y = 0;
 
@@ -81,21 +88,38 @@ export class PlayScene extends BaseScene {
       .setDisplaySize(b.w, BLOCK_H)
       .setTint(hueToInt(b.hue));
     this.stack.add(img);
-
-    // Culling: a 300-block tower is 300 images, almost all off-screen.
-    if (this.stack.length > VISIBLE_ROWS + 4) {
-      const oldest = this.stack.getAt(0) as Phaser.GameObjects.Image | undefined;
-      oldest?.destroy();
-    }
+    this.placed.push(img);
     return img;
+  }
+
+  /**
+   * Drop blocks that have scrolled off the bottom.
+   *
+   * This used to destroy `stack.getAt(0)`, which is whatever was added first —
+   * and the container also holds falling debris and perfect-flash effects, so
+   * it could delete the wrong object entirely. Culling by screen position is
+   * unambiguous.
+   */
+  private cullOffscreen(): void {
+    if (this.placed.length <= VISIBLE_ROWS + 4) return;
+    const keep: Phaser.GameObjects.Image[] = [];
+    for (const img of this.placed) {
+      if (img.y + this.stack.y > WORLD_H + BLOCK_H * 2) img.destroy();
+      else keep.push(img);
+    }
+    this.placed = keep;
   }
 
   private syncCur(): void {
     const c = this.tower.cur;
+    // `height` is the index of the TOP PLACED block, so the sweeping block
+    // belongs one row above it. Using `height` directly drew the moving block
+    // exactly on top of the stack, so the tower looked like a single block that
+    // never grew.
     this.curImg
       .setDisplaySize(c.w, BLOCK_H)
       .setTint(hueToInt(c.hue))
-      .setPosition(c.x, DROP_Y - this.tower.height * BLOCK_H + this.stack.y);
+      .setPosition(c.x, DROP_Y - (this.tower.height + 1) * BLOCK_H + this.stack.y);
   }
 
   private drop(): void {
@@ -179,6 +203,7 @@ export class PlayScene extends BaseScene {
     // Ease the whole stack downward so the tower appears to grow upward.
     this.stack.y += (this.targetCamY - this.stack.y) * Math.min(1, dt * 9);
     this.syncCur();
+    this.cullOffscreen();
   }
 
   private gameOver(): void {

@@ -31,6 +31,12 @@
   box-shadow: var(--shadow);
   /* Square board — reserve it so the canvas arriving later shifts nothing. */
   aspect-ratio: 1 / 1;
+  /* A 640px square plus nav and HUD runs off the bottom of a laptop screen,
+     forcing a scroll mid-puzzle. Vertical space is the scarce axis here. */
+  max-height: min(68dvh, 640px);
+  max-width: min(68dvh, 640px);
+  margin: 0 auto;
+  width: 100%;
 }
 
 .stage-wrap canvas { display: block; width: 100%; height: 100%; }

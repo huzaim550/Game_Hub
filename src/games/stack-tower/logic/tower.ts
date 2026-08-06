@@ -67,8 +67,14 @@ export function nextSpeed(height: number): number {
   return 120 + Math.min(220, height * 7);
 }
 
+/**
+ * Colour walk up the tower.
+ *
+ * The step was 4 degrees, which put adjacent blocks close enough in hue that a
+ * stack read as one solid shape and you couldn't see where one block ended.
+ */
 function hueFor(height: number): number {
-  return (200 + height * 4) % 360;
+  return (200 + height * 14) % 360;
 }
 
 export function initTower(): TowerState {
