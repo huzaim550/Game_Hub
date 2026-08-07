@@ -16,7 +16,14 @@ export const FIXED_DT = 1 / 120;
 export const MAX_STEPS = 1200;
 
 export const GRAVITY = 900;
-export const DRAG = 0.0006;
+/**
+ * Air drag. Quadratic, so it bites hardest at high speed.
+ *
+ * Was 0.0006, which combined with a 620px separation meant you needed 86% power
+ * before a shot could physically reach the opponent at all — the entire lower
+ * half of the power dial was dead, and almost nothing ever connected.
+ */
+export const DRAG = 0.00025;
 export const LAUNCH_SPEED_MAX = 980;
 
 export const HP_MAX = 100;

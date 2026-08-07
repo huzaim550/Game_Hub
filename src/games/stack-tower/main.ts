@@ -39,6 +39,7 @@ async function boot(): Promise<void> {
   });
 
   game.registry.set('deps', { overlay, hud });
+  (window as unknown as { __game: unknown }).__game = game;
   stageEl.classList.remove('is-loading');
 
   document.getElementById('reset-btn')?.addEventListener('click', () => {

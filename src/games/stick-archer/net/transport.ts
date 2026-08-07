@@ -45,20 +45,47 @@ export interface Transport {
   dispose(): void;
 }
 
-/** Shared listener plumbing so each implementation doesn't repeat it. */
+/**
+ * Shared listener plumbing so each implementation doesn't repeat it.
+ *
+ * `match/start` and the current `turn/begin` are STICKY: they are replayed to
+ * any listener that subscribes later.
+ *
+ * Online play made this necessary and exposed the bug. The lobby lives in the
+ * page and subscribes first, so it receives `match/start` and only then builds
+ * the Phaser scene. The scene subscribed afterwards, by which point the event
+ * was long gone — so it never learned the match state and rendered an empty
+ * board forever. Replaying the events that describe "where we are now", rather
+ * than only "what just happened", removes the ordering trap entirely.
+ */
 export class Emitter {
   private listeners = new Set<(e: MatchEvent) => void>();
+  private sticky = new Map<string, MatchEvent>();
 
   on(fn: (e: MatchEvent) => void): () => void {
     this.listeners.add(fn);
+    // Deliver current state to the new subscriber, start before turn.
+    const start = this.sticky.get('match/start');
+    if (start) fn(start);
+    const turn = this.sticky.get('turn/begin');
+    if (turn) fn(turn);
     return () => this.listeners.delete(fn);
   }
 
   emit(e: MatchEvent): void {
+    if (e.t === 'match/start') {
+      this.sticky.set('match/start', e);
+      this.sticky.delete('turn/begin');
+    } else if (e.t === 'turn/begin') {
+      this.sticky.set('turn/begin', e);
+    } else if (e.t === 'match/end') {
+      this.sticky.clear();
+    }
     for (const fn of [...this.listeners]) fn(e);
   }
 
   clear(): void {
     this.listeners.clear();
+    this.sticky.clear();
   }
 }

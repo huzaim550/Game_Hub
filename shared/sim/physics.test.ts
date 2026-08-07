@@ -81,9 +81,11 @@ describe('simulateShot', () => {
   });
 
   it('wind pushes the arrow measurably', () => {
-    const calm = initMatch(7);
+    // Wide separation so the arrow lands on open ground rather than clipping
+    // the opponent — otherwise this measures the hitbox, not the wind.
+    const calm = initMatch(7, { distance: 900 });
     calm.wind = 0;
-    const windy = initMatch(7);
+    const windy = initMatch(7, { distance: 900 });
     windy.wind = 120;
     const a = simulateShot(calm, 0, shot(450, 60));
     const b = simulateShot(windy, 0, shot(450, 60));

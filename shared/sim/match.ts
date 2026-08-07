@@ -46,7 +46,11 @@ export function windFor(seed: number, turn: number, windMax: number): number {
 }
 
 export function defaultConfig(overrides: Partial<MatchConfig> = {}): MatchConfig {
-  const distance = overrides.distance ?? 620;
+  // 420, not 620. At the old spacing only ~4% of all aim/power combinations
+  // could land a hit and none below 86% power, so duels devolved into both
+  // players pulling max power and missing. Closer archers make the power dial
+  // meaningful and the angle window forgiving enough to actually learn.
+  const distance = overrides.distance ?? 420;
   return {
     distance,
     groundY: GROUND_Y,

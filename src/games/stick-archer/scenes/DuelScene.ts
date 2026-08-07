@@ -20,7 +20,16 @@ export interface DuelDeps {
   onExit: () => void;
 }
 
-const MAX_PULL = 150;
+/**
+ * Drag distance (world units) that corresponds to 100% power.
+ *
+ * Was 150, which made the power dial far too twitchy: a modest ~90px pull
+ * already produced 87% power, and every mid-range angle overshoots badly above
+ * ~70%. The usable window at 45 degrees is 61-67% power, so players pulling
+ * what felt like a normal amount sailed the arrow over the opponent every
+ * single time — which is why it felt like nothing could ever hit.
+ */
+const MAX_PULL = 240;
 
 export class DuelScene extends BaseScene {
   private deps!: DuelDeps;
@@ -37,6 +46,7 @@ export class DuelScene extends BaseScene {
   private hpText!: [Phaser.GameObjects.Text, Phaser.GameObjects.Text];
   private windText!: Phaser.GameObjects.Text;
   private turnText!: Phaser.GameObjects.Text;
+  private aimText!: Phaser.GameObjects.Text;
 
   /** Aiming */
   private dragging = false;
@@ -46,6 +56,9 @@ export class DuelScene extends BaseScene {
 
   /** Flight animation */
   private flight: { path: Vec2[]; t: number; result: ShotResult; by: Seat } | null = null;
+  private pendingHp: [number, number] | null = null;
+  /** Where the last arrow landed — used by tests to emulate a player adjusting. */
+  private lastImpactX = -1;
 
   /** Hot-seat curtain */
   private curtain!: Phaser.GameObjects.Container;
@@ -91,11 +104,36 @@ export class DuelScene extends BaseScene {
       .setOrigin(0.5, 0)
       .setDepth(4);
 
+    this.aimText = this.add
+      .text(0, 0, '', {
+        fontFamily: 'ui-monospace, monospace',
+        fontSize: '17px',
+        color: '#ffd166',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(5)
+      .setVisible(false);
+
     this.buildCurtain();
 
     this.input.on('pointerdown', this.onDown, this);
     this.input.on('pointermove', this.onMove, this);
     this.input.on('pointerup', this.onUp, this);
+
+    if (new URLSearchParams(location.search).has('debug')) {
+      (window as unknown as { __duelProbe?: () => unknown }).__duelProbe = () => ({
+        aim: { ...this.aim },
+        dragging: this.dragging,
+        inputLocked: this.inputLocked,
+        flying: this.flight !== null,
+        turn: this.state?.turn ?? -1,
+        active: this.state?.active ?? -1,
+        hp: [this.state?.archers[0].hp ?? -1, this.state?.archers[1].hp ?? -1],
+        lastImpactX: this.lastImpactX,
+        targetX: this.state?.archers[1].x ?? -1,
+      });
+    }
 
     this.unsubscribe = this.deps.transport.on((e) => this.handle(e));
     void this.deps.transport.connect();
@@ -108,9 +146,39 @@ export class DuelScene extends BaseScene {
 
   // -------------------------------------------------------------- events
 
+  /**
+   * Events that arrived while an arrow was still in the air.
+   *
+   * The transport is the authority and resolves a shot instantly — it has no
+   * idea an animation exists. Applying its events the moment they arrive meant
+   * the HUD swapped to the opponent's turn, and the bot began its shot, while
+   * the player's arrow was still visibly mid-flight. Holding them until the
+   * arrow lands keeps what you see in step with what happened.
+   */
+  private queued: MatchEvent[] = [];
+
   private handle(e: MatchEvent): void {
+    // match/end is allowed through so the scene can stop accepting input; it
+    // already delays its own panel until the flight finishes.
+    if (this.flight && e.t !== 'match/end' && e.t !== 'error' && e.t !== 'peer') {
+      this.queued.push(e);
+      return;
+    }
+    this.apply(e);
+  }
+
+  private drainQueue(): void {
+    const pending = this.queued;
+    this.queued = [];
+    for (const e of pending) this.apply(e);
+  }
+
+  private apply(e: MatchEvent): void {
     switch (e.t) {
       case 'match/start':
+        this.queued = [];
+        this.pendingHp = null;
+        this.flight = null;
         this.state = e.state;
         this.you = e.you;
         this.names = e.names;
@@ -134,14 +202,11 @@ export class DuelScene extends BaseScene {
       case 'shot/result': {
         if (!this.state) return;
         this.inputLocked = true;
+        // HP is applied when the arrow lands, not when the message arrives —
+        // otherwise the health bar drops before the shot has visibly connected.
+        this.pendingHp = e.hp;
+        this.lastImpactX = e.result.impact.x;
         this.startFlight(e.result, e.by);
-        this.state = {
-          ...this.state,
-          archers: [
-            { ...this.state.archers[0], hp: e.hp[0] },
-            { ...this.state.archers[1], hp: e.hp[1] },
-          ],
-        };
         return;
       }
 
@@ -191,7 +256,16 @@ export class DuelScene extends BaseScene {
     const facing = this.state?.archers[this.state.active].facing ?? 1;
 
     const len = Math.hypot(pull.x, pull.y);
-    const radians = Math.atan2(pull.y, pull.x * facing);
+
+    // Screen y grows DOWNWARD, so the pull vector's y has to be flipped to get
+    // an angle measured up from the horizon — which is what the simulation
+    // expects (it uses vy = -sin(angle)).
+    //
+    // Without the flip, pulling back and down produced a NEGATIVE angle that
+    // clamped to 0, so every single shot launched perfectly flat, buried itself
+    // in the ground a few metres away, and the turn flipped almost instantly.
+    // That is why nothing ever hit and the arrow was barely visible.
+    const radians = Math.atan2(-pull.y, pull.x * facing);
 
     const degrees = (radians * 180) / Math.PI;
     this.aim = {
@@ -222,6 +296,17 @@ export class DuelScene extends BaseScene {
     this.flight = null;
     if (!f) return;
 
+    if (this.pendingHp && this.state) {
+      this.state = {
+        ...this.state,
+        archers: [
+          { ...this.state.archers[0], hp: this.pendingHp[0] },
+          { ...this.state.archers[1], hp: this.pendingHp[1] },
+        ],
+      };
+      this.pendingHp = null;
+    }
+
     if (f.result.hit) {
       const victim = f.result.hit.target;
       this.poses[victim].flinch = 1;
@@ -231,6 +316,9 @@ export class DuelScene extends BaseScene {
     } else {
       this.sfx('arrow.miss');
     }
+
+    // Short beat so the impact registers before the turn visibly changes hands.
+    this.time.delayedCall(380, () => this.drainQueue());
   }
 
   // ------------------------------------------------------------- curtain
@@ -336,7 +424,10 @@ export class DuelScene extends BaseScene {
   private drawAimUi(): void {
     const u = this.uiGfx;
     u.clear();
-    if (!this.dragging || !this.state) return;
+    if (!this.dragging || !this.state) {
+      this.aimText.setVisible(false);
+      return;
+    }
 
     const pal = palette();
     const shooter = this.state.archers[this.state.active];
@@ -354,6 +445,16 @@ export class DuelScene extends BaseScene {
       true,
     );
     u.strokePath();
+
+    // Numeric readout. Without it you are guessing at two hidden values at
+    // once, and there is no way to learn from a miss — "a bit less than last
+    // time" is only actionable if you can see what last time was.
+    this.aimText
+      .setPosition(origin.x, origin.y - 62)
+      .setText(
+        `${(this.aim.angle / ANGLE_UNITS_PER_DEGREE).toFixed(0)}°  ${this.aim.power}%`,
+      )
+      .setVisible(true);
 
     // Short aim stub. Deliberately NOT a full trajectory preview — guessing the
     // arc against the wind is the entire game.

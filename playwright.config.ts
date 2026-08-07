@@ -12,6 +12,10 @@ const PORT = 4173;
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
+  // Game tests wait on real animation: an arrow arcs for over a second, the bot
+  // takes a beat to reply, and the engine chunk has to download first. The 30s
+  // default expires mid-test and reports as a failure that looks like a bug.
+  timeout: 90_000,
   reporter: process.env['CI'] ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,

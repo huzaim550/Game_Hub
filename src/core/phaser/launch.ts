@@ -38,13 +38,20 @@ export function launch(o: LaunchOpts): Phaser.Game {
             arcade: {
               gravity: { x: 0, y: o.gravityY ?? 0 },
               debug: false,
-              // Integrate on a fixed step instead of the raw frame delta.
-              // Otherwise every hitch in the frame rate feeds straight into how
-              // far the body moves that frame, so a constant-speed runner
-              // advances unevenly and the whole world appears to judder — worst
-              // on exactly the mid-range phones this targets.
-              fps: 60,
-              fixedStep: true,
+              // Integrate with the real frame delta, NOT a fixed step.
+              //
+              // Phaser's fixedStep accumulator is the direct cause of the
+              // judder: with a 16.667ms step and frames arriving at ~16.6ms,
+              // some frames get zero steps and the next gets two, so a
+              // constant-speed runner visibly lurches. It is worse on any
+              // display that is not exactly 60Hz, because the beat between
+              // refresh rate and step rate is larger.
+              //
+              // Delta-stepping makes each frame advance exactly proportional to
+              // the time it represents, which is what the eye wants. The cost
+              // is that physics is no longer bit-reproducible — irrelevant
+              // here, since nothing in this game is replayed or networked.
+              fixedStep: false,
             },
           }
         : undefined,

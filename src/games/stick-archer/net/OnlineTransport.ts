@@ -36,13 +36,22 @@ export class OnlineTransport implements Transport {
   private state: MatchState | null = null;
   private code = '';
   private disposed = false;
+  private started = false;
   private retries = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly opts: OnlineOptions) {}
 
+  /**
+   * Idempotent.
+   *
+   * The lobby connects to create or join a room, and DuelScene calls connect()
+   * again when it starts. Without this guard that opened a SECOND WebSocket,
+   * which the server saw as an unrelated client with no room.
+   */
   async connect(): Promise<void> {
-    if (this.disposed) return;
+    if (this.disposed || this.started) return;
+    this.started = true;
     await this.open();
   }
 

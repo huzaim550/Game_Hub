@@ -25,6 +25,7 @@ export class LocalTransport implements Transport {
   private state: MatchState;
   private botTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
+  private started = false;
 
   constructor(private readonly opts: LocalOptions) {
     this.kind = opts.bot ? 'bot' : 'local';
@@ -33,6 +34,10 @@ export class LocalTransport implements Transport {
   }
 
   async connect(): Promise<void> {
+    // Idempotent, for symmetry with OnlineTransport — the scene may call this
+    // after the page already did.
+    if (this.started) return;
+    this.started = true;
     // Deliver on a later tick so listeners attached right after construction
     // don't miss match/start.
     await Promise.resolve();
